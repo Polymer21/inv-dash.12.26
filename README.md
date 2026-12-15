@@ -45,7 +45,7 @@ Optional:
 
 Real warehouse names, addresses, and coordinates belong in `config/warehouses.local.json` (gitignored). Copy `config/warehouses.example.json` and replace the sample yards. `matchNames` are compared case-insensitively, and a trailing ` (Warehouse)` on the Zoho location name is ignored.
 
-If `config/warehouses.local.json` is missing, sync does not substitute the example yards. It prints a warning and keeps every stocked Zoho location under its Zoho name with no coordinates. Those locations show in the map’s “Not mapped” list. `Dropship` and any names in `ignoreLocations` are left out.
+If `config/warehouses.local.json` is missing, sync does not substitute the example yards. It prints a warning and keeps every stocked Zoho location under its Zoho name with no coordinates. Those locations show in the map’s “Not mapped” list. A location is skipped only when `ignoreLocations` in that local file names it. The example file shows the field with a made-up name.
 
 Item names in `config/ignore-items.local.json` (`{ "names": ["..."] }`, exact match) are dropped from SKUs, stock, slicers, and counts. Copy `config/ignore-items.example.json`. That file is gitignored with the other `config/*.local.json` files. Do not commit real item names.
 

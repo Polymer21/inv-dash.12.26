@@ -31,6 +31,7 @@ test("buildFeed keeps configured yards, on-hand units, and parsed fields", () =>
     organizationId: "example",
     system: "example",
     pulledAt: "2026-12-15T03:05:00.000Z",
+    ignoreLocations: ["Example Overflow Lot"],
     items: [
       {
         sku: "DEMO-1001",
@@ -39,7 +40,7 @@ test("buildFeed keeps configured yards, on-hand units, and parsed fields", () =>
         locations: [
           { name: "Example Yard A", onHand: 12.5, lastModified: "2026-12-14T18:00:00.000Z" },
           { name: "Example Yard B", onHand: 0 },
-          { name: "Dropship", onHand: 99 },
+          { name: "Example Overflow Lot", onHand: 99 },
         ],
       },
       {
@@ -85,7 +86,7 @@ test("buildFeed keeps configured yards, on-hand units, and parsed fields", () =>
   assert.equal(feed.warehouses[1].lastSyncedAt, "2026-12-14T20:00:00.000Z");
   assert.ok(feed.dimensions.section.some((entry) => entry.id === "115" && entry.label === "115"));
   assert.ok(feed.dimensions.base.some((entry) => entry.id === "5 1/2" && entry.label === '5 1/2"'));
-  assert.ok(!JSON.stringify(feed).includes("Dropship"));
+  assert.ok(!JSON.stringify(feed).includes("Example Overflow Lot"));
   assert.ok(!feed.skus.some((sku) => sku.sku === "DEMO-ZERO"));
 });
 
@@ -118,7 +119,7 @@ test("a missing warehouse map keeps stocked locations and skips the ignore list"
   const feed = buildFeed({
     warehouses: [],
     unmapped: true,
-    ignoreLocations: ["Dropship", "Example Ignore Bin"],
+    ignoreLocations: ["Example Overflow Lot"],
     organizationId: "example",
     system: "example",
     pulledAt: "2026-12-15T03:05:00.000Z",
@@ -129,8 +130,7 @@ test("a missing warehouse map keeps stocked locations and skips the ignore list"
         locations: [
           { name: "Sample Bin A (Warehouse)", onHand: 5 },
           { name: "sample bin a", onHand: 2 },
-          { name: "Dropship", onHand: 9 },
-          { name: "Example Ignore Bin", onHand: 4 },
+          { name: "Example Overflow Lot", onHand: 9 },
         ],
       },
     ],
@@ -140,6 +140,6 @@ test("a missing warehouse map keeps stocked locations and skips the ignore list"
   assert.equal(feed.warehouses[0].lat, null);
   assert.equal(feed.warehouses[0].mapped, false);
   assert.equal(feed.stock[0].unitsOnHand, 7);
-  assert.equal(JSON.stringify(feed).includes("Dropship"), false);
+  assert.equal(JSON.stringify(feed).includes("Example Overflow Lot"), false);
   assert.equal(JSON.stringify(feed).includes("Example Yard"), false);
 });

@@ -23,14 +23,12 @@ export function syncStartupMessage({ mcpUrl, orgId, signedIn }) {
   return null;
 }
 
-export function loadWarehouseConfig(localPath = path.resolve(process.env.WAREHOUSES_CONFIG || "config/warehouses.local.json"), examplePath = path.resolve("config/warehouses.example.json"), warn = console.warn) {
-  const example = fs.existsSync(examplePath) ? JSON.parse(fs.readFileSync(examplePath, "utf8")) : {};
-  const ignoreLocations = mergeIgnore(example.ignoreLocations);
+export function loadWarehouseConfig(localPath = path.resolve(process.env.WAREHOUSES_CONFIG || "config/warehouses.local.json"), warn = console.warn) {
   if (!fs.existsSync(localPath)) {
     warn(
       "config/warehouses.local.json is missing. Every stocked location is included under its Zoho name with no map coordinates. Copy config/warehouses.example.json to config/warehouses.local.json to place yards.",
     );
-    return { unmapped: true, warehouses: [], ignoreLocations };
+    return { unmapped: true, warehouses: [], ignoreLocations: [] };
   }
   const config = JSON.parse(fs.readFileSync(localPath, "utf8"));
   if (!Array.isArray(config.warehouses) || config.warehouses.length === 0) {
@@ -39,13 +37,13 @@ export function loadWarehouseConfig(localPath = path.resolve(process.env.WAREHOU
   return {
     unmapped: false,
     warehouses: config.warehouses,
-    ignoreLocations: mergeIgnore(config.ignoreLocations ?? example.ignoreLocations),
+    ignoreLocations: cleanNames(config.ignoreLocations),
   };
 }
 
-function mergeIgnore(extra) {
-  const names = ["Dropship", ...(Array.isArray(extra) ? extra : [])];
-  return [...new Set(names.map((name) => String(name).trim()).filter(Boolean))];
+function cleanNames(extra) {
+  if (!Array.isArray(extra)) return [];
+  return [...new Set(extra.map((name) => String(name).trim()).filter(Boolean))];
 }
 
 export function readIgnoreNames(file = path.resolve("config/ignore-items.local.json")) {

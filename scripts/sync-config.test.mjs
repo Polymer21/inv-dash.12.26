@@ -5,23 +5,29 @@ import path from "node:path";
 import test from "node:test";
 import { loadWarehouseConfig, readIgnoreNames } from "./sync-inventory.mjs";
 
-test("a missing warehouse file keeps locations instead of the example yards", () => {
+test("a missing warehouse file keeps locations and skips none by name", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "yards-"));
-  const example = path.join(dir, "warehouses.example.json");
-  fs.writeFileSync(
-    example,
-    JSON.stringify({
-      warehouses: [{ id: "example-yard-a", name: "Example Yard A" }],
-      ignoreLocations: ["Example Ignore Bin"],
-    }),
-  );
   const warnings = [];
-  const config = loadWarehouseConfig(path.join(dir, "missing.json"), example, (message) => warnings.push(message));
+  const config = loadWarehouseConfig(path.join(dir, "missing.json"), (message) => warnings.push(message));
   assert.equal(config.unmapped, true);
   assert.deepEqual(config.warehouses, []);
-  assert.ok(config.ignoreLocations.includes("Dropship"));
-  assert.ok(config.ignoreLocations.includes("Example Ignore Bin"));
+  assert.deepEqual(config.ignoreLocations, []);
   assert.match(warnings[0], /warehouses\.local\.json is missing/);
+});
+
+test("skipped locations come only from the local warehouse file", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "yards-"));
+  const local = path.join(dir, "warehouses.local.json");
+  fs.writeFileSync(
+    local,
+    JSON.stringify({
+      ignoreLocations: [" Example Overflow Lot "],
+      warehouses: [{ id: "example-yard-a", name: "Example Yard A" }],
+    }),
+  );
+  const config = loadWarehouseConfig(local, () => undefined);
+  assert.equal(config.unmapped, false);
+  assert.deepEqual(config.ignoreLocations, ["Example Overflow Lot"]);
 });
 
 test("ignore names are read from the local list", () => {

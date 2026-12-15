@@ -23,7 +23,7 @@ export function buildFeed({
   organizationId,
   system = "zoho-inventory",
   ignoreNames = [],
-  ignoreLocations = ["Dropship"],
+  ignoreLocations = [],
   unmapped = false,
 }) {
   const pulled = iso(pulledAt, new Date().toISOString());
