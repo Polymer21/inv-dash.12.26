@@ -3,9 +3,15 @@ title = "inventory dashboard"
 [extend]
 useDefault = true
 
+[[rules]]
+id = "oauth-token-assignment"
+description = "OAuth access or refresh token assignment"
+regex = '''(?i)["']?(?:access|refresh)_token["']?\s*[:=]\s*["'][^"']{8,}["']'''
+
 [allowlist]
 description = "Example placeholders and the secret scanner itself"
 paths = [
   '''\.env\.example$''',
   '''scripts/check-secrets\.mjs$''',
+  '''\.gitleaks\.toml$''',
 ]

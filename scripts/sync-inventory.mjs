@@ -1,33 +1,33 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { buildFeed } from "../shared/build-feed.mjs";
+import { LoginRequiredError, ZohoAuthProvider, explainAuthError, markFeedAuthError, savedAccess } from "./zoho-oauth.mjs";
 
 const CONCURRENCY = 4;
 const RETRIES = 3;
 
-loadEnvFile();
-
-const mcpUrl = process.env.ZOHO_INVENTORY_MCP_URL;
-const orgId = process.env.ZOHO_ORG_ID;
-if (!mcpUrl || !orgId) {
-  console.error("Set ZOHO_INVENTORY_MCP_URL and ZOHO_ORG_ID in .env (see .env.example).");
-  process.exit(1);
-}
-
-try {
-  const count = await syncInventory({ mcpUrl, orgId });
-  console.log(`Sync wrote ${count.skus} SKUs and ${count.stock} stock rows.`);
-} catch (error) {
-  console.error(`Sync failed: ${safeError(error)}`);
-  process.exit(1);
+export function syncStartupMessage({ mcpUrl, orgId, signedIn }) {
+  const url = (mcpUrl || "").trim();
+  const org = (orgId || "").trim();
+  if (!url || url.includes("example.invalid")) {
+    return "ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env";
+  }
+  if (!org || org === "your-organization-id") {
+    return "ZOHO_ORG_ID not set, copy .env.example to .env";
+  }
+  if (!signedIn) return "not signed in, run npm run zoho:login";
+  return null;
 }
 
 export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
   const warehouses = readWarehouses();
   const client = new Client({ name: "inventory-sync", version: "1.0.0" });
-  const transport = new StreamableHTTPClientTransport(new URL(url));
+  const transport = new StreamableHTTPClientTransport(new URL(url), {
+    authProvider: new ZohoAuthProvider({ interactive: false }),
+  });
   try {
     await client.connect(transport);
     const listed = await client.listTools();
@@ -187,6 +187,7 @@ async function withRetry(fn) {
     try {
       return await fn();
     } catch (error) {
+      if (isLoginRequired(error)) throw error;
       last = error;
       await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** attempt));
     }
@@ -234,9 +235,55 @@ function loadEnvFile() {
   }
 }
 
+function isLoginRequired(error) {
+  if (!error) return false;
+  if (error instanceof LoginRequiredError || error.name === "LoginRequiredError") return true;
+  return isLoginRequired(error.cause);
+}
+
 function safeError(error) {
-  let message = error instanceof Error ? error.message : "Sync failed";
+  let message = explainAuthError(error);
   const orgId = process.env.ZOHO_ORG_ID;
-  if (orgId) message = message.split(orgId).join("[redacted]");
-  return message.replace(/https?:\/\/\S+/gi, "[redacted-url]");
+  if (orgId && orgId !== "your-organization-id") message = message.split(orgId).join("[redacted]");
+  if (/fetch failed/i.test(message)) {
+    return (
+      syncStartupMessage({
+        mcpUrl: process.env.ZOHO_INVENTORY_MCP_URL,
+        orgId: process.env.ZOHO_ORG_ID,
+        signedIn: Boolean(savedAccess()),
+      }) || "Sync failed: the inventory server could not be reached"
+    );
+  }
+  return message;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  loadEnvFile();
+  const hint = syncStartupMessage({
+    mcpUrl: process.env.ZOHO_INVENTORY_MCP_URL,
+    orgId: process.env.ZOHO_ORG_ID,
+    signedIn: Boolean(savedAccess()),
+  });
+  if (hint) {
+    console.error(hint);
+    process.exit(1);
+  }
+  try {
+    const count = await syncInventory({
+      mcpUrl: process.env.ZOHO_INVENTORY_MCP_URL.trim(),
+      orgId: process.env.ZOHO_ORG_ID.trim(),
+    });
+    console.log(`Sync wrote ${count.skus} SKUs and ${count.stock} stock rows.`);
+  } catch (error) {
+    if (isLoginRequired(error)) {
+      markFeedAuthError("Run npm run zoho:login");
+      console.error("not signed in, run npm run zoho:login");
+      process.exit(1);
+    }
+    const message = safeError(error);
+    if (message === "not signed in, run npm run zoho:login") markFeedAuthError("Run npm run zoho:login");
+    console.error(message.startsWith("Sync failed:") ? message : `Sync failed: ${message}`);
+    process.exit(1);
+  }
 }
