@@ -28,7 +28,7 @@ Open [http://localhost:3001](http://localhost:3001).
 
 If the authorization server does not support dynamic client registration, create a client in the Zoho API Console with redirect `http://127.0.0.1:33418/callback`, then set `ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` in `.env` and run `npm run zoho:login` again.
 
-`npm run dev:all` starts Vite on port 3001 and a sync watcher. The watcher runs the Zoho pull immediately, then again every 10 minutes. The sync refreshes the saved token when it expires. If refresh fails, it prints `Run npm run zoho:login`, marks the feed as an error, and leaves the last good inventory on screen. The dashboard pill then reads “Can’t reach data source”. If `.env` has no real endpoint, sync prints `ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env`. If the endpoint is set but you have not signed in, it prints `not signed in, run npm run zoho:login`. The dashboard still opens with the committed example feed.
+`npm run dev:all` starts Vite on port 3001 and a sync watcher. The watcher runs a full batch pull when the local cache is older than 30 minutes, then again every 30 minutes. A fresh cache skips the sync on start. Calls are limited to 50 per minute (`ZOHO_RATE_LIMIT_PER_MIN`) and to a daily budget of 1,800 (`ZOHO_DAILY_BUDGET`). If Zoho answers with code 44 or HTTP 429, sync stops, keeps the last good feed, and the watcher waits at least 15 minutes, then longer if it happens again. Code 45 waits until the next UTC day. The sync refreshes the saved token when it expires. If refresh fails, it prints `Run npm run zoho:login`, marks the feed as an error, and leaves the last good inventory on screen. The dashboard pill then reads “Can’t reach data source”. If `.env` has no real endpoint, sync prints `ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env`. If the endpoint is set but you have not signed in, it prints `not signed in, run npm run zoho:login`. The dashboard still opens with the committed example feed.
 
 ## Configuration
 
@@ -64,7 +64,7 @@ The dashboard loads `/data/inventory.json`. While that file is missing it falls 
 | `npm run dev` | Vite on port 3001 |
 | `npm run preview` | Preview the production build on port 3001 |
 | `npm run sync` | Pull inventory once and write the feed |
-| `npm run sync:watch` | Pull now, then every 10 minutes |
+| `npm run sync:watch` | Pull when the cache is stale, then every 30 minutes |
 | `npm run dev:all` | Vite plus the sync watcher |
 | `npm test` | Parser, scale, and feed unit tests |
 | `npm run secrets:check` | Pre-commit scan of staged files |

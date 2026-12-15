@@ -12,6 +12,7 @@ public/data/*.tmp
 config/*.local.json
 sync-cache/
 .sync-cache/
+.cache-not/
 *.log
 coverage/
 playwright-report/
