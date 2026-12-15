@@ -13,12 +13,17 @@ nvm install 22
 nvm use 22
 cp .env.example .env
 npm install
+npm run zoho:login
 npm run dev:all
 ```
 
 Open [http://localhost:3001](http://localhost:3001).
 
-`npm run dev:all` starts Vite on port 3001 and a sync watcher. The watcher runs the Zoho pull immediately, then again every 10 minutes. If `.env` is not filled in yet, the sync logs an error and the dashboard still opens with the committed example feed.
+`npm run zoho:login` is a one-time browser sign-in. On macOS it opens the authorization page. Otherwise it prints the URL. After you approve access, the browser shows “Signed in. You can close this window.” and the terminal says credentials were saved. Tokens are stored in `.zoho-auth.json` (gitignored, mode 600).
+
+If the authorization server does not support dynamic client registration, create a client in the Zoho API Console with redirect `http://127.0.0.1:33418/callback`, then set `ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` in `.env` and run `npm run zoho:login` again.
+
+`npm run dev:all` starts Vite on port 3001 and a sync watcher. The watcher runs the Zoho pull immediately, then again every 10 minutes. The sync refreshes the saved token when it expires. If refresh fails, it prints `Run npm run zoho:login`, marks the feed as an error, and leaves the last good inventory on screen. The dashboard pill then reads “Can’t reach data source”. If `.env` is not filled in yet, the sync logs an error and the dashboard still opens with the committed example feed.
 
 ## Configuration
 
@@ -26,6 +31,7 @@ Open [http://localhost:3001](http://localhost:3001).
 
 - `ZOHO_INVENTORY_MCP_URL` — Zoho Inventory hosted MCP endpoint
 - `ZOHO_ORG_ID` — Zoho organization id
+- `ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` — only when dynamic client registration is unavailable
 
 Optional:
 
@@ -42,6 +48,7 @@ The dashboard loads `/data/inventory.json`. While that file is missing it falls 
 
 | Command | What it does |
 | --- | --- |
+| `npm run zoho:login` | One-time browser sign-in for the sync job |
 | `npm run dev` | Vite on port 3001 |
 | `npm run preview` | Preview the production build on port 3001 |
 | `npm run sync` | Pull inventory once and write the feed |
@@ -50,7 +57,7 @@ The dashboard loads `/data/inventory.json`. While that file is missing it falls 
 | `npm test` | Parser, scale, and feed unit tests |
 | `npm run secrets:check` | Pre-commit scan of staged files |
 
-A pre-commit hook (simple-git-hooks) refuses a commit that stages `.env`, the live feed, a local warehouse file, or a Zoho MCP host. GitHub Actions runs the same history scan plus gitleaks. That workflow does not deploy.
+A pre-commit hook (simple-git-hooks) refuses a commit that stages `.env`, `.zoho-auth.json`, the live feed, a local warehouse file, a Zoho MCP host, or an access or refresh token. GitHub Actions runs the same history scan plus gitleaks. That workflow does not deploy.
 
 ## Dashboards
 

@@ -5,6 +5,7 @@ dist/
 .env
 .env.*
 !.env.example
+.zoho-auth.json
 data/inventory.json
 public/data/inventory.json
 public/data/*.tmp

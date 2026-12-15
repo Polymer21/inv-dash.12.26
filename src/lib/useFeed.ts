@@ -22,7 +22,7 @@ export function useInventoryFeed() {
       exampleRef.current = result.example;
       setFeed(result.feed);
       setExample(result.example);
-      setError(false);
+      setError(result.feed.source.status === "error");
       setPhase("ready");
     } catch {
       if (lastGood.current) {
