@@ -182,10 +182,11 @@ export async function loginWithBrowser({ mcpUrl, openBrowser = defaultOpen, fetc
     await connectOnce(mcpUrl, provider, fetchFn);
     return { alreadySignedIn: false, events };
   } catch (error) {
-    pending.close();
     const wrapped = new Error(explainAuthError(error));
     wrapped.cause = error;
     throw wrapped;
+  } finally {
+    pending.close();
   }
 }
 
@@ -310,14 +311,18 @@ function readExampleFeed() {
     generatedAt: now,
     source: { system: "zoho-inventory", organizationId: "example", lastSyncAt: now, status: "ok", message: null },
     dimensions: {
-      railBase: [],
+      family: [],
       condition: [
-        { id: "new", label: "New" },
-        { id: "relay", label: "Relay" },
+        { id: "New", label: "New" },
+        { id: "Relay", label: "Relay" },
       ],
+      section: [],
+      grade: [],
       productType: [],
-      region: [],
+      finish: [],
       length: [],
+      base: [],
+      region: [],
     },
     warehouses: [],
     skus: [],

@@ -4,32 +4,39 @@ import { indexFeed, kpis, optionCounts, warehouseStats } from "./metrics.mjs";
 
 const feed = {
   dimensions: {
-    railBase: [
-      { id: "A", label: "Base A" },
-      { id: "B", label: "Base B" },
-    ],
+    family: [{ id: "Rail", label: "Rail" }],
     condition: [
-      { id: "new", label: "New" },
-      { id: "relay", label: "Relay" },
+      { id: "New", label: "New" },
+      { id: "Relay", label: "Relay" },
     ],
+    section: [
+      { id: "115", label: "115" },
+      { id: "132", label: "132" },
+    ],
+    grade: [],
     productType: [
-      { id: "t1", label: "Type 1" },
-      { id: "t2", label: "Type 2" },
+      { id: "Standard", label: "Standard" },
+      { id: "Head Hardened", label: "Head Hardened" },
+    ],
+    finish: [],
+    length: [],
+    base: [
+      { id: "5 1/2", label: '5 1/2"' },
+      { id: "6", label: '6"' },
     ],
     region: [
       { id: "region-a", label: "Region A" },
       { id: "region-b", label: "Region B" },
     ],
-    length: [],
   },
   warehouses: [
     { id: "a", region: "region-a" },
     { id: "b", region: "region-b" },
   ],
   skus: [
-    { sku: "S1", railBase: "A", condition: "new", productType: "t1" },
-    { sku: "S2", railBase: "B", condition: "new", productType: "t2" },
-    { sku: "S3", railBase: "A", condition: "relay", productType: "t1" },
+    { sku: "S1", section: 115, condition: "New", productType: "Standard", family: "Rail", base: "5 1/2" },
+    { sku: "S2", section: 132, condition: "New", productType: "Head Hardened", family: "Rail", base: "6" },
+    { sku: "S3", section: 115, condition: "Relay", productType: "Standard", family: "Rail", base: "5 1/2" },
   ],
   stock: [
     { sku: "S1", warehouseId: "a", unitsOnHand: 100 },
@@ -42,11 +49,10 @@ const feed = {
 const index = indexFeed(feed);
 
 test("cross-filter counts ignore the slicer's own selection and hide zeros", () => {
-  const filters = { railBase: ["A"], condition: ["new"], productType: null, region: null, length: null };
-  const bases = optionCounts(index, filters, "railBase");
-  assert.equal(bases.get("A"), 100);
-  assert.equal(bases.get("B"), 40);
-  assert.equal(bases.has("missing"), false);
+  const filters = { section: ["115"], condition: ["New"], family: null };
+  const sections = optionCounts(index, filters, "section");
+  assert.equal(sections.get("115"), 100);
+  assert.equal(sections.get("132"), 40);
 
   const totals = kpis(index, filters);
   assert.equal(totals.units, 100);
@@ -57,23 +63,22 @@ test("cross-filter counts ignore the slicer's own selection and hide zeros", () 
   assert.equal(stats.units, 100);
   assert.equal(stats.byCondition.length, 1);
   assert.equal(stats.byCondition[0].pct, 100);
+  assert.equal(stats.bySection[0].label, "115");
 });
 
 test("a null selection does not constrain, and an empty selection matches nothing", () => {
-  const open = kpis(index, {
-    railBase: null,
-    condition: null,
-    productType: null,
-    region: null,
-    length: null,
-  });
+  const open = kpis(index, { section: null, condition: null });
   assert.equal(open.units, 150);
-  const closed = kpis(index, {
-    railBase: [],
-    condition: null,
-    productType: null,
-    region: null,
-    length: null,
-  });
+  const closed = kpis(index, { section: [], condition: null });
   assert.equal(closed.units, 0);
+});
+
+test("a missing dimension value is counted as not specified", () => {
+  const withBlank = {
+    ...feed,
+    skus: [...feed.skus, { sku: "S4", section: null, condition: "New", productType: "Standard", family: "Bolts", base: null }],
+    stock: [...feed.stock, { sku: "S4", warehouseId: "a", unitsOnHand: 5 }],
+  };
+  const counts = optionCounts(indexFeed(withBlank), { condition: ["New"] }, "section");
+  assert.equal(counts.get("__none__"), 5);
 });

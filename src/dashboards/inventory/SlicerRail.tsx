@@ -2,31 +2,33 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../components/Icons";
 import {
   ADDABLE,
+  NONE,
   isChecked,
+  sortOptions,
+  type DimensionKey,
   type FilterState,
 } from "../../lib/filters";
 import { formatUnits } from "../../lib/format";
 import type { Feed } from "../../lib/schema";
 
-type DimensionKey = "railBase" | "condition" | "productType" | "region" | "length";
-
 type Props = {
   feed: Feed;
   filters: FilterState;
   counts: Record<DimensionKey, Map<string, number>>;
+  railOn: boolean;
   onToggle: (dimension: DimensionKey, id: string) => void;
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
   onReorder: (from: string, to: string) => void;
 };
 
-const PINNED: Array<{ id: DimensionKey; label: string; search?: string }> = [
-  { id: "railBase", label: "Rail base", search: "Search rail base" },
+const PINNED: Array<{ id: DimensionKey; label: string; search?: string; railOnly?: boolean }> = [
+  { id: "family", label: "Product family", search: "Search product family" },
   { id: "condition", label: "Condition" },
-  { id: "productType", label: "Product type" },
+  { id: "section", label: "Section", railOnly: true },
 ];
 
-export function SlicerRail({ feed, filters, counts, onToggle, onAdd, onRemove, onReorder }: Props) {
+export function SlicerRail({ feed, filters, counts, railOn, onToggle, onAdd, onRemove, onReorder }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const popRef = useRef<HTMLDivElement>(null);
@@ -70,6 +72,7 @@ export function SlicerRail({ feed, filters, counts, onToggle, onAdd, onRemove, o
           onQuery={slicer.search ? setQuery : undefined}
           filters={filters}
           counts={counts[slicer.id]}
+          disabled={Boolean(slicer.railOnly && !railOn)}
           onToggle={onToggle}
         />
       ))}
@@ -80,11 +83,12 @@ export function SlicerRail({ feed, filters, counts, onToggle, onAdd, onRemove, o
           <SlicerCard
             key={id}
             feed={feed}
-            slicerId={id as DimensionKey}
+            slicerId={meta.id}
             label={meta.label}
             mode="added"
             filters={filters}
-            counts={counts[id as DimensionKey]}
+            counts={counts[meta.id]}
+            disabled={id === "base" && !railOn}
             onToggle={onToggle}
             onRemove={() => onRemove(id)}
             onReorder={onReorder}
@@ -138,6 +142,7 @@ function SlicerCard({
   onQuery,
   filters,
   counts,
+  disabled = false,
   onToggle,
   onRemove,
   onReorder,
@@ -151,27 +156,34 @@ function SlicerCard({
   onQuery?: (value: string) => void;
   filters: FilterState;
   counts: Map<string, number>;
+  disabled?: boolean;
   onToggle: (dimension: DimensionKey, id: string) => void;
   onRemove?: () => void;
   onReorder?: (from: string, to: string) => void;
 }) {
-  const options = (feed.dimensions[slicerId] ?? []).filter((option) => (counts.get(option.id) ?? 0) > 0);
+  const options = sortOptions(
+    slicerId,
+    (feed.dimensions[slicerId] ?? []).filter((option) => (counts.get(option.id) ?? 0) > 0),
+  );
   const shown = options.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const specified = shown.filter((option) => option.id !== NONE);
+  const unspecified = shown.filter((option) => option.id === NONE);
   const selection = filters[slicerId];
-  const selectedCount = options.filter((option) => isChecked(mode, selection, option.id)).length;
+  const selectedCount = disabled ? 0 : options.filter((option) => isChecked(mode, selection, option.id)).length;
   const [dragOver, setDragOver] = useState(false);
 
   return (
     <section
-      className={`slicer${dragOver ? " dragging" : ""}`}
+      className={`slicer${dragOver ? " dragging" : ""}${disabled ? " disabled" : ""}`}
+      aria-disabled={disabled || undefined}
       onDragOver={(event) => {
-        if (!onReorder) return;
+        if (!onReorder || disabled) return;
         event.preventDefault();
         setDragOver(true);
       }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(event) => {
-        if (!onReorder) return;
+        if (!onReorder || disabled) return;
         event.preventDefault();
         setDragOver(false);
         const from = event.dataTransfer.getData("text/plain");
@@ -194,7 +206,7 @@ function SlicerCard({
           </button>
         ) : null}
         <div className="slicer-name">
-          {mode === "added" && selectedCount === 0 ? label : `${label} · ${selectedCount}`}
+          {disabled || (mode === "added" && selectedCount === 0) ? label : `${label} · ${selectedCount}`}
         </div>
         {mode === "pinned" ? <span className="pinned">Pinned</span> : null}
         {mode === "added" && onRemove ? (
@@ -203,15 +215,16 @@ function SlicerCard({
           </button>
         ) : null}
       </div>
-      {search && onQuery ? (
+      {disabled ? <p className="slicer-hint">Rail only</p> : null}
+      {search && onQuery && !disabled ? (
         <label className="search">
           <Icon name="search" />
           <input value={query} placeholder={search} onChange={(event) => onQuery(event.target.value)} aria-label={search} />
         </label>
       ) : null}
-      {slicerId === "condition" ? (
+      {slicerId === "condition" && !disabled && specified.length > 0 ? (
         <div className="segments" role="group" aria-label="Condition">
-          {shown.map((option) => {
+          {specified.map((option) => {
             const pressed = isChecked(mode, selection, option.id);
             return (
               <button key={option.id} type="button" aria-pressed={pressed} onClick={() => onToggle(slicerId, option.id)}>
@@ -220,20 +233,44 @@ function SlicerCard({
             );
           })}
         </div>
-      ) : (
+      ) : null}
+      {!disabled && slicerId !== "condition" && specified.length > 0 ? (
         <div className="options">
-          {shown.map((option) => {
-            const checked = isChecked(mode, selection, option.id);
-            return (
-              <label key={option.id} className="option">
-                <input type="checkbox" checked={checked} onChange={() => onToggle(slicerId, option.id)} />
-                <span className="opt-label">{option.label}</span>
-                <span className="opt-count num">{formatUnits(counts.get(option.id) ?? 0)}</span>
-              </label>
-            );
-          })}
+          {specified.map((option) => (
+            <OptionRow
+              key={option.id}
+              label={option.label}
+              count={counts.get(option.id) ?? 0}
+              checked={isChecked(mode, selection, option.id)}
+              onChange={() => onToggle(slicerId, option.id)}
+            />
+          ))}
         </div>
-      )}
+      ) : null}
+      {!disabled && unspecified.length > 0 ? (
+        <div className="options">
+          <div className="opt-group">Not specified</div>
+          {unspecified.map((option) => (
+            <OptionRow
+              key={option.id}
+              label={option.label}
+              count={counts.get(option.id) ?? 0}
+              checked={isChecked(mode, selection, option.id)}
+              onChange={() => onToggle(slicerId, option.id)}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+function OptionRow({ label, count, checked, onChange }: { label: string; count: number; checked: boolean; onChange: () => void }) {
+  return (
+    <label className="option">
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      <span className="opt-label">{label}</span>
+      <span className="opt-count num">{formatUnits(count)}</span>
+    </label>
   );
 }

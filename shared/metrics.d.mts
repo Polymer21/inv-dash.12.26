@@ -1,9 +1,15 @@
+export const NONE: string;
+
 export type MetricFilters = {
-  railBase: string[] | null;
-  condition: string[] | null;
-  productType: string[] | null;
-  region: string[] | null;
-  length: string[] | null;
+  family?: string[] | null;
+  condition?: string[] | null;
+  section?: string[] | null;
+  grade?: string[] | null;
+  productType?: string[] | null;
+  finish?: string[] | null;
+  length?: string[] | null;
+  base?: string[] | null;
+  region?: string[] | null;
 };
 
 export type StockRow = { sku: string; warehouseId: string; unitsOnHand: number };
@@ -14,7 +20,8 @@ export type WarehouseStats = {
   units: number;
   skuCount: number;
   topTypes: BreakdownRow[];
-  byRailBase: BreakdownRow[];
+  bySection: BreakdownRow[];
+  byBase: BreakdownRow[];
   byCondition: BreakdownRow[];
   byProductType: BreakdownRow[];
   rows: StockRow[];

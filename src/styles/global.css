@@ -315,6 +315,9 @@ img { display: block; }
 }
 .drag { cursor: grab; color: var(--color-text-secondary); }
 .slicer.dragging { opacity: 0.55; }
+.slicer.disabled { opacity: 0.55; }
+.slicer-hint { margin: 0; font-size: var(--fs-12); color: var(--color-text-secondary); }
+.opt-group { margin-top: var(--s8); font-size: var(--fs-12); font-weight: 500; color: var(--color-text-secondary); }
 
 .search {
   display: flex;
@@ -716,8 +719,9 @@ img { display: block; }
 .sku-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .sku-head, .sku-row {
   display: grid;
-  grid-template-columns: calc(96 * var(--u)) calc(88 * var(--u)) calc(72 * var(--u)) calc(96 * var(--u));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 0.6fr) minmax(0, 0.75fr) minmax(0, 0.55fr);
   align-items: center;
+  column-gap: var(--s4);
 }
 .sku-head {
   height: calc(40 * var(--u));
@@ -747,6 +751,34 @@ img { display: block; }
   font-weight: 400;
   padding: calc(4 * var(--u)) 0;
 }
+.sku-row span, .sku-head button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unmapped {
+  position: absolute;
+  right: calc(16 * var(--u));
+  bottom: calc(16 * var(--u));
+  z-index: 4;
+  width: calc(220 * var(--u));
+  max-height: calc(200 * var(--u));
+  overflow: auto;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  padding: calc(12 * var(--u));
+}
+.unmapped h3 { margin: 0 0 var(--s8); font-size: var(--fs-12); font-weight: 600; }
+.unmapped ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
+.unmapped button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s8);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: var(--fs-12);
+  text-align: left;
+}
+.unmapped button.active { color: var(--color-accent-dark); font-weight: 600; }
 .sort-icon { display: inline-flex; }
 .sort-icon.asc { transform: rotate(180deg); }
 .unit-stats { display: flex; flex-direction: column; gap: var(--s16); }

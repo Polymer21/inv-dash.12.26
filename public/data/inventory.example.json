@@ -9,50 +9,204 @@
     "message": null
   },
   "dimensions": {
-    "railBase": [
+    "family": [
       {
-        "id": "A",
-        "label": "Base A"
+        "id": "Rail",
+        "label": "Rail"
       },
       {
-        "id": "B",
-        "label": "Base B"
+        "id": "Transition Rail",
+        "label": "Transition Rail"
       },
       {
-        "id": "C",
-        "label": "Base C"
+        "id": "Compromise Bars",
+        "label": "Compromise Bars"
       },
       {
-        "id": "D",
-        "label": "Base D"
+        "id": "Frogs",
+        "label": "Frogs"
+      },
+      {
+        "id": "Derails",
+        "label": "Derails"
+      },
+      {
+        "id": "Tie Plates",
+        "label": "Tie Plates"
+      },
+      {
+        "id": "Ties",
+        "label": "Ties"
+      },
+      {
+        "id": "Spikes & Screws",
+        "label": "Spikes & Screws"
+      },
+      {
+        "id": "Anchors",
+        "label": "Anchors"
+      },
+      {
+        "id": "Bolts",
+        "label": "Bolts"
       }
     ],
     "condition": [
       {
-        "id": "new",
+        "id": "New",
         "label": "New"
       },
       {
-        "id": "relay",
+        "id": "Relay",
         "label": "Relay"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
+      }
+    ],
+    "section": [
+      {
+        "id": "85",
+        "label": "85"
+      },
+      {
+        "id": "90",
+        "label": "90"
+      },
+      {
+        "id": "100",
+        "label": "100"
+      },
+      {
+        "id": "112",
+        "label": "112"
+      },
+      {
+        "id": "115",
+        "label": "115"
+      },
+      {
+        "id": "119",
+        "label": "119"
+      },
+      {
+        "id": "132",
+        "label": "132"
+      },
+      {
+        "id": "136",
+        "label": "136"
+      },
+      {
+        "id": "141",
+        "label": "141"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
+      }
+    ],
+    "grade": [
+      {
+        "id": "R1",
+        "label": "R1"
+      },
+      {
+        "id": "R2",
+        "label": "R2"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
       }
     ],
     "productType": [
       {
-        "id": "t1",
-        "label": "Type 1"
+        "id": "Double Shoulder",
+        "label": "Double Shoulder"
       },
       {
-        "id": "t2",
-        "label": "Type 2"
+        "id": "Hex",
+        "label": "Hex"
       },
       {
-        "id": "t3",
-        "label": "Type 3"
+        "id": "IQ",
+        "label": "IQ"
       },
       {
-        "id": "t4",
-        "label": "Type 4"
+        "id": "RBM",
+        "label": "RBM"
+      },
+      {
+        "id": "Standard",
+        "label": "Standard"
+      },
+      {
+        "id": "Track Spike",
+        "label": "Track Spike"
+      },
+      {
+        "id": "Transition",
+        "label": "Transition"
+      },
+      {
+        "id": "Wood",
+        "label": "Wood"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
+      }
+    ],
+    "finish": [
+      {
+        "id": "Blank",
+        "label": "Blank"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
+      }
+    ],
+    "length": [
+      {
+        "id": "40",
+        "label": "40"
+      },
+      {
+        "id": "80",
+        "label": "80"
+      },
+      {
+        "id": "__none__",
+        "label": "—"
+      }
+    ],
+    "base": [
+      {
+        "id": "5 1/8",
+        "label": "5 1/8\""
+      },
+      {
+        "id": "5 3/16",
+        "label": "5 3/16\""
+      },
+      {
+        "id": "5 3/8",
+        "label": "5 3/8\""
+      },
+      {
+        "id": "5 1/2",
+        "label": "5 1/2\""
+      },
+      {
+        "id": "6",
+        "label": "6\""
+      },
+      {
+        "id": "__none__",
+        "label": "—"
       }
     ],
     "region": [
@@ -63,20 +217,6 @@
       {
         "id": "region-b",
         "label": "Region B"
-      }
-    ],
-    "length": [
-      {
-        "id": "40",
-        "label": "40"
-      },
-      {
-        "id": "60",
-        "label": "60"
-      },
-      {
-        "id": "80",
-        "label": "80"
       }
     ]
   },
@@ -92,9 +232,10 @@
       },
       "lat": 44.95,
       "lng": -93.1,
+      "mapped": true,
       "region": "region-a",
       "tracksStock": true,
-      "lastSyncedAt": "2026-12-15T03:05:00.000Z"
+      "lastSyncedAt": "2026-12-14T18:00:00.000Z"
     },
     {
       "id": "example-yard-b",
@@ -107,274 +248,267 @@
       },
       "lat": 32.75,
       "lng": -96.8,
+      "mapped": true,
       "region": "region-b",
       "tracksStock": true,
-      "lastSyncedAt": "2026-12-15T03:05:00.000Z"
+      "lastSyncedAt": "2026-12-14T19:00:00.000Z"
     }
   ],
   "skus": [
     {
       "sku": "DEMO-1001",
-      "name": "Example Base A Type 1 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t1",
+      "name": "Rail115 Standard 40 N",
+      "description": "New - 40'",
+      "family": "Rail",
+      "section": 115,
+      "sectionLabel": "115",
+      "base": "5 1/2",
+      "condition": "New",
+      "grade": null,
+      "productType": "Standard",
+      "finish": null,
       "length": "40",
-      "relayGrade": null,
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1002",
-      "name": "Example Base A Type 2 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t2",
-      "length": "40",
-      "relayGrade": null,
+      "name": "Rail90RA R1",
+      "description": "Relay 1",
+      "family": "Rail",
+      "section": 90,
+      "sectionLabel": "90RA",
+      "base": "5 1/8",
+      "condition": "Relay",
+      "grade": "R1",
+      "productType": "Standard",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1003",
-      "name": "Example Base B Type 1 60 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t1",
-      "length": "60",
-      "relayGrade": null,
+      "name": "Rail9040 R2",
+      "family": "Rail",
+      "section": 90,
+      "sectionLabel": "9040",
+      "base": "5 3/8",
+      "condition": "Relay",
+      "grade": "R2",
+      "productType": "Standard",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1004",
-      "name": "Example Base B Type 2 60 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t2",
-      "length": "60",
-      "relayGrade": null,
+      "name": "Rail136 Standard 80 N",
+      "description": "New - Head Hardened",
+      "family": "Rail",
+      "section": 136,
+      "sectionLabel": "136",
+      "base": "6",
+      "condition": "New",
+      "grade": null,
+      "productType": "Standard",
+      "finish": null,
+      "length": "80",
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1005",
-      "name": "Example Base A Type 3 80 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t3",
-      "length": "80",
-      "relayGrade": null,
+      "name": "Rail 132 R1",
+      "family": "Rail",
+      "section": 132,
+      "sectionLabel": "132",
+      "base": "6",
+      "condition": "Relay",
+      "grade": "R1",
+      "productType": "Standard",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1006",
-      "name": "Example Base B Type 3 80 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t3",
-      "length": "80",
-      "relayGrade": null,
+      "name": "Rail141 Blank 40 N",
+      "family": "Rail",
+      "section": 141,
+      "sectionLabel": "141",
+      "base": "6",
+      "condition": "New",
+      "grade": null,
+      "productType": "Standard",
+      "finish": "Blank",
+      "length": "40",
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1007",
-      "name": "Example Base C Type 1 40 N",
-      "description": "New - example stock",
-      "railBase": "C",
-      "condition": "new",
-      "productType": "t1",
-      "length": "40",
-      "relayGrade": null,
+      "name": "Rail100 Blank",
+      "family": "Rail",
+      "section": 100,
+      "sectionLabel": "100",
+      "base": "5 3/8",
+      "condition": null,
+      "grade": null,
+      "productType": "Standard",
+      "finish": "Blank",
+      "length": null,
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1008",
-      "name": "Example Base D Type 2 60 N",
-      "description": "New - example stock",
-      "railBase": "D",
-      "condition": "new",
-      "productType": "t2",
-      "length": "60",
-      "relayGrade": null,
+      "name": "Transition 112-136",
+      "description": "40 PER",
+      "family": "Transition Rail",
+      "section": 112,
+      "sectionLabel": "112-136",
+      "base": "5 1/2",
+      "condition": null,
+      "grade": null,
+      "productType": "Transition",
+      "finish": null,
+      "length": "40",
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1009",
-      "name": "Example Base A Type 1 40 R1",
-      "description": "Relay - example stock",
-      "railBase": "A",
-      "condition": "relay",
-      "productType": "t1",
+      "name": "Rail119 IQ Blank 40 N",
+      "family": "Rail",
+      "section": 119,
+      "sectionLabel": "119",
+      "base": "5 1/2",
+      "condition": "New",
+      "grade": null,
+      "productType": "IQ",
+      "finish": "Blank",
       "length": "40",
-      "relayGrade": "R1",
       "unit": "PER NT"
     },
     {
       "sku": "DEMO-1010",
-      "name": "Example Base B Type 4 40 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t4",
+      "name": "Rail85 Standard 40 N",
+      "family": "Rail",
+      "section": 85,
+      "sectionLabel": "85",
+      "base": "5 3/16",
+      "condition": "New",
+      "grade": null,
+      "productType": "Standard",
+      "finish": null,
       "length": "40",
-      "relayGrade": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1011",
-      "name": "Example Base C Type 3 80 N",
-      "description": "New - example stock",
-      "railBase": "C",
-      "condition": "new",
-      "productType": "t3",
-      "length": "80",
-      "relayGrade": null,
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1012",
-      "name": "Example Base A Type 1 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t1",
-      "length": "40",
-      "relayGrade": null,
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1013",
-      "name": "Example Base B Type 2 60 R1",
-      "description": "Relay - example stock",
-      "railBase": "B",
-      "condition": "relay",
-      "productType": "t2",
-      "length": "60",
-      "relayGrade": "R1",
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1014",
-      "name": "Example Base D Type 3 R1",
-      "description": "Relay - example stock",
-      "railBase": "D",
-      "condition": "relay",
-      "productType": "t3",
+      "sku": "DEMO-2001",
+      "name": "CB 115-136",
+      "family": "Compromise Bars",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": null,
+      "finish": null,
       "length": null,
-      "relayGrade": "R1",
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1015",
-      "name": "Example Base A Type 2 80 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t2",
-      "length": "80",
-      "relayGrade": null,
+      "sku": "DEMO-2002",
+      "name": "Frog #10 RBM",
+      "family": "Frogs",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": "RBM",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1016",
-      "name": "Example Base C Type 4 40 N",
-      "description": "New - example stock",
-      "railBase": "C",
-      "condition": "new",
-      "productType": "t4",
-      "length": "40",
-      "relayGrade": null,
+      "sku": "DEMO-2003",
+      "name": "Bolts hex 1",
+      "family": "Bolts",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": "Hex",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1017",
-      "name": "Example Base A Type 1 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t1",
-      "length": "40",
-      "relayGrade": null,
+      "sku": "DEMO-2004",
+      "name": "Anchor channel",
+      "family": "Anchors",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": null,
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1018",
-      "name": "Example Base B Type 2 60 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t2",
-      "length": "60",
-      "relayGrade": null,
+      "sku": "DEMO-2005",
+      "name": "Tie 7x9",
+      "family": "Ties",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": "Wood",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1019",
-      "name": "Example Base A Type 3 80 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t3",
-      "length": "80",
-      "relayGrade": null,
+      "sku": "DEMO-2006",
+      "name": "Trackspikes 6",
+      "family": "Spikes & Screws",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": "Track Spike",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1020",
-      "name": "Example Base B Type 1 60 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t1",
-      "length": "60",
-      "relayGrade": null,
+      "sku": "DEMO-2007",
+      "name": "TPDS 115",
+      "family": "Tie Plates",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": "Double Shoulder",
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     },
     {
-      "sku": "DEMO-1021",
-      "name": "Example Base A Type 2 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t2",
-      "length": "40",
-      "relayGrade": null,
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1022",
-      "name": "Example Base B Type 3 80 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t3",
-      "length": "80",
-      "relayGrade": null,
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1023",
-      "name": "Example Base A Type 1 40 N",
-      "description": "New - example stock",
-      "railBase": "A",
-      "condition": "new",
-      "productType": "t1",
-      "length": "40",
-      "relayGrade": null,
-      "unit": "PER NT"
-    },
-    {
-      "sku": "DEMO-1024",
-      "name": "Example Base B Type 2 60 N",
-      "description": "New - example stock",
-      "railBase": "B",
-      "condition": "new",
-      "productType": "t2",
-      "length": "60",
-      "relayGrade": null,
+      "sku": "DEMO-2008",
+      "name": "Derail sliding",
+      "family": "Derails",
+      "section": null,
+      "sectionLabel": null,
+      "base": null,
+      "condition": null,
+      "grade": null,
+      "productType": null,
+      "finish": null,
+      "length": null,
       "unit": "PER NT"
     }
   ],
@@ -382,197 +516,106 @@
     {
       "sku": "DEMO-1001",
       "warehouseId": "example-yard-a",
-      "unitsOnHand": 500
+      "unitsOnHand": 180
     },
     {
       "sku": "DEMO-1001",
       "warehouseId": "example-yard-b",
-      "unitsOnHand": 200
+      "unitsOnHand": 40
     },
     {
       "sku": "DEMO-1002",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 320
-    },
-    {
-      "sku": "DEMO-1002",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 140
-    },
-    {
-      "sku": "DEMO-1003",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 280
-    },
-    {
-      "sku": "DEMO-1003",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 90
-    },
-    {
-      "sku": "DEMO-1004",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 210
-    },
-    {
-      "sku": "DEMO-1004",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 70
-    },
-    {
-      "sku": "DEMO-1005",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 160
-    },
-    {
-      "sku": "DEMO-1005",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 110
-    },
-    {
-      "sku": "DEMO-1006",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 90
-    },
-    {
-      "sku": "DEMO-1006",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 60
-    },
-    {
-      "sku": "DEMO-1007",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 150
-    },
-    {
-      "sku": "DEMO-1007",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 40
-    },
-    {
-      "sku": "DEMO-1008",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 80
-    },
-    {
-      "sku": "DEMO-1009",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 240
-    },
-    {
-      "sku": "DEMO-1009",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 100
-    },
-    {
-      "sku": "DEMO-1010",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 130
-    },
-    {
-      "sku": "DEMO-1010",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 50
-    },
-    {
-      "sku": "DEMO-1011",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 70
-    },
-    {
-      "sku": "DEMO-1011",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 30
-    },
-    {
-      "sku": "DEMO-1012",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 110
-    },
-    {
-      "sku": "DEMO-1012",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 40
-    },
-    {
-      "sku": "DEMO-1013",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 75
-    },
-    {
-      "sku": "DEMO-1013",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 25
-    },
-    {
-      "sku": "DEMO-1014",
-      "warehouseId": "example-yard-a",
-      "unitsOnHand": 40
-    },
-    {
-      "sku": "DEMO-1015",
       "warehouseId": "example-yard-a",
       "unitsOnHand": 95
     },
     {
-      "sku": "DEMO-1015",
+      "sku": "DEMO-1003",
       "warehouseId": "example-yard-b",
-      "unitsOnHand": 55
+      "unitsOnHand": 60
     },
     {
-      "sku": "DEMO-1016",
+      "sku": "DEMO-1004",
       "warehouseId": "example-yard-a",
-      "unitsOnHand": 45
+      "unitsOnHand": 220
     },
     {
-      "sku": "DEMO-1017",
+      "sku": "DEMO-1004",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 30
+    },
+    {
+      "sku": "DEMO-1005",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 110
+    },
+    {
+      "sku": "DEMO-1006",
       "warehouseId": "example-yard-a",
-      "unitsOnHand": 20
+      "unitsOnHand": 25
     },
     {
-      "sku": "DEMO-1017",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 36
-    },
-    {
-      "sku": "DEMO-1018",
+      "sku": "DEMO-1007",
       "warehouseId": "example-yard-a",
-      "unitsOnHand": 15
-    },
-    {
-      "sku": "DEMO-1018",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 28
-    },
-    {
-      "sku": "DEMO-1019",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 22
-    },
-    {
-      "sku": "DEMO-1020",
-      "warehouseId": "example-yard-b",
       "unitsOnHand": 18
     },
     {
-      "sku": "DEMO-1021",
-      "warehouseId": "example-yard-b",
-      "unitsOnHand": 16
-    },
-    {
-      "sku": "DEMO-1022",
+      "sku": "DEMO-1008",
       "warehouseId": "example-yard-b",
       "unitsOnHand": 14
     },
     {
-      "sku": "DEMO-1023",
+      "sku": "DEMO-1009",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 44
+    },
+    {
+      "sku": "DEMO-1010",
       "warehouseId": "example-yard-b",
       "unitsOnHand": 12
     },
     {
-      "sku": "DEMO-1024",
+      "sku": "DEMO-2001",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 16
+    },
+    {
+      "sku": "DEMO-2002",
       "warehouseId": "example-yard-b",
-      "unitsOnHand": 11
+      "unitsOnHand": 6
+    },
+    {
+      "sku": "DEMO-2003",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 400
+    },
+    {
+      "sku": "DEMO-2004",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 260
+    },
+    {
+      "sku": "DEMO-2005",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 80
+    },
+    {
+      "sku": "DEMO-2006",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 500
+    },
+    {
+      "sku": "DEMO-2007",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 70
+    },
+    {
+      "sku": "DEMO-2008",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 4
     }
-  ]
+  ],
+  "diagnostics": {
+    "skippedZero": 0,
+    "skippedIgnored": 1
+  }
 }

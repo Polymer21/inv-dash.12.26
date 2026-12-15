@@ -82,7 +82,7 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
   const zoom = useMemo(() => {
     if (!selectedId || size.width === 0) return zoomIdentity;
     const selected = warehouses.find((entry) => entry.warehouse.id === selectedId);
-    const point = selected ? projection([selected.warehouse.lng, selected.warehouse.lat]) : null;
+    const point = selected ? projectWarehouse(projection, selected.warehouse) : null;
     if (!point) return zoomIdentity;
     const scale = 2;
     return zoomIdentity.translate(size.focusX - scale * point[0], size.focusY - scale * point[1]).scale(scale);
@@ -104,7 +104,7 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
         </svg>
       ) : null}
       {ordered.map((entry, index) => {
-        const point = projection([entry.warehouse.lng, entry.warehouse.lat]);
+        const point = projectWarehouse(projection, entry.warehouse);
         if (!point) return null;
         const diameter = bubbleDiameter(entry.units, uMax);
         const dimmed = hovered != null && hovered.warehouse.id !== entry.warehouse.id;
@@ -155,6 +155,11 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
         />
       ) : null}
       {uMax > 0 ? <Legend uMax={uMax} values={legend} /> : null}
+      <UnmappedList
+        entries={ordered.filter((entry) => entry.warehouse.lat == null || entry.warehouse.lng == null)}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
       {empty ? (
         <div className="empty">
           <span>No inventory matches these filters</span>
@@ -221,7 +226,7 @@ function Tooltip({
     }
   });
 
-  const projected = projection([entry.warehouse.lng, entry.warehouse.lat]);
+  const projected = projectWarehouse(projection, entry.warehouse);
   if (!projected) return null;
   const point = zoom.apply(projected);
   const diameter = bubbleDiameter(entry.units, uMax);
@@ -246,7 +251,7 @@ function Tooltip({
         <div className="tip-body">
           <div>
             <div className="tip-name">{entry.warehouse.name}</div>
-            <div className="tip-addr">{formatAddress(entry.warehouse.address)}</div>
+            <div className="tip-addr">{entry.warehouse.mapped === false ? "Not mapped" : formatAddress(entry.warehouse.address)}</div>
           </div>
           <div className="tip-div" />
           <div className="tip-row">
@@ -279,5 +284,41 @@ function Tooltip({
         }}
       />
     </>
+  );
+}
+
+function projectWarehouse(projection: ReturnType<typeof geoAlbersUsa>, warehouse: Warehouse) {
+  if (warehouse.lat == null || warehouse.lng == null) return null;
+  return projection([warehouse.lng, warehouse.lat]);
+}
+
+function UnmappedList({
+  entries,
+  selectedId,
+  onSelect,
+}: {
+  entries: MapWarehouse[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  if (entries.length === 0) return null;
+  return (
+    <div className="unmapped">
+      <h3>Not mapped</h3>
+      <ul>
+        {entries.map((entry) => (
+          <li key={entry.warehouse.id}>
+            <button
+              type="button"
+              className={selectedId === entry.warehouse.id ? "active" : undefined}
+              onClick={() => onSelect(entry.warehouse.id)}
+            >
+              <span>{entry.warehouse.name}</span>
+              <span className="num">{formatUnits(entry.units)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

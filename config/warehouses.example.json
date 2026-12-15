@@ -1,4 +1,5 @@
 {
+  "ignoreLocations": ["Dropship", "Example Ignore Bin"],
   "warehouses": [
     {
       "id": "example-yard-a",

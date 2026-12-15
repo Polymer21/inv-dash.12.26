@@ -16,11 +16,15 @@ export const feedSchema = z.object({
     message: z.string().nullable(),
   }),
   dimensions: z.object({
-    railBase: z.array(dimensionValue),
+    family: z.array(dimensionValue),
     condition: z.array(dimensionValue),
+    section: z.array(dimensionValue),
+    grade: z.array(dimensionValue).default([]),
     productType: z.array(dimensionValue),
-    region: z.array(dimensionValue),
+    finish: z.array(dimensionValue).default([]),
     length: z.array(dimensionValue).default([]),
+    base: z.array(dimensionValue).default([]),
+    region: z.array(dimensionValue),
   }),
   warehouses: z.array(
     z.object({
@@ -33,8 +37,9 @@ export const feedSchema = z.object({
         state: z.string(),
         zip: z.string(),
       }),
-      lat: z.number(),
-      lng: z.number(),
+      lat: z.number().nullable(),
+      lng: z.number().nullable(),
+      mapped: z.boolean().default(true),
       region: z.string(),
       tracksStock: z.boolean(),
       lastSyncedAt: z.string().datetime(),
@@ -46,11 +51,15 @@ export const feedSchema = z.object({
       zohoItemId: z.string().optional(),
       name: z.string(),
       description: z.string().optional(),
-      railBase: z.string(),
-      condition: z.string(),
-      productType: z.string(),
-      length: z.string().nullable().optional(),
-      relayGrade: z.string().nullable().optional(),
+      family: z.string(),
+      section: z.number().nullable(),
+      sectionLabel: z.string().nullable(),
+      base: z.string().nullable(),
+      condition: z.string().nullable(),
+      grade: z.string().nullable(),
+      productType: z.string().nullable(),
+      finish: z.string().nullable(),
+      length: z.string().nullable(),
       unit: z.string(),
     }),
   ),
@@ -61,6 +70,12 @@ export const feedSchema = z.object({
       unitsOnHand: z.number(),
     }),
   ),
+  diagnostics: z
+    .object({
+      skippedZero: z.number(),
+      skippedIgnored: z.number(),
+    })
+    .optional(),
 });
 
 export type Feed = z.infer<typeof feedSchema>;
@@ -78,4 +93,5 @@ export type WarehouseConfig = {
     region: string;
     regionLabel?: string;
   }>;
+  ignoreLocations?: string[];
 };

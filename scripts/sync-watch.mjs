@@ -9,7 +9,7 @@ let running = false;
 function run() {
   if (running) return;
   running = true;
-  const child = spawn(process.execPath, [script], { stdio: "inherit" });
+  const child = spawn(process.execPath, ["--experimental-strip-types", script], { stdio: "inherit" });
   child.on("exit", (code) => {
     running = false;
     if (code !== 0) console.error("Sync did not complete. The dashboard keeps serving the last good feed.");

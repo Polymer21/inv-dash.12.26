@@ -24,7 +24,7 @@ Open [http://localhost:3001](http://localhost:3001).
 
 `npm run setup` installs the pre-commit hook by setting `git config core.hooksPath .githooks` and checks that the hook is executable and that esbuild can transform a file. `prepare` runs the same installer when npm does not skip scripts. Run `npm run setup` after every clone if `npm install` printed that it skipped install scripts.
 
-`npm run zoho:login` is a one-time browser sign-in. On macOS it opens the authorization page. Otherwise it prints the URL. After you approve access, the browser shows “Signed in. You can close this window.” and the terminal says credentials were saved. Tokens are stored in `.zoho-auth.json` (gitignored, mode 600).
+`npm run zoho:login` is a one-time browser sign-in. On macOS it opens the authorization page. Otherwise it prints the URL. After you approve access, the browser shows “Signed in. You can close this window.” and the terminal says credentials were saved. The callback server on `127.0.0.1:33418` closes and the command exits. Tokens are stored in `.zoho-auth.json` (gitignored, mode 600).
 
 If the authorization server does not support dynamic client registration, create a client in the Zoho API Console with redirect `http://127.0.0.1:33418/callback`, then set `ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` in `.env` and run `npm run zoho:login` again.
 
@@ -41,9 +41,15 @@ If the authorization server does not support dynamic client registration, create
 Optional:
 
 - `INVENTORY_FEED_PATH` — where the sync job writes the feed. Default: `public/data/inventory.json` (gitignored).
-- `WAREHOUSES_CONFIG` — warehouse list. Default: `config/warehouses.local.json` when that file exists, otherwise `config/warehouses.example.json`.
+- `WAREHOUSES_CONFIG` — warehouse list. Default: `config/warehouses.local.json`.
 
-Real warehouse names, addresses, and coordinates belong in `config/warehouses.local.json` (gitignored). Copy the example file and replace the sample yards. The sync keeps only locations named in that file.
+Real warehouse names, addresses, and coordinates belong in `config/warehouses.local.json` (gitignored). Copy `config/warehouses.example.json` and replace the sample yards. `matchNames` are compared case-insensitively, and a trailing ` (Warehouse)` on the Zoho location name is ignored.
+
+If `config/warehouses.local.json` is missing, sync does not substitute the example yards. It prints a warning and keeps every stocked Zoho location under its Zoho name with no coordinates. Those locations show in the map’s “Not mapped” list. `Dropship` and any names in `ignoreLocations` are left out.
+
+Item names in `config/ignore-items.local.json` (`{ "names": ["..."] }`, exact match) are dropped from SKUs, stock, slicers, and counts. Copy `config/ignore-items.example.json`. That file is gitignored with the other `config/*.local.json` files. Do not commit real item names.
+
+Rail items store a section number (115, 136) and a separate base width in inches (`5 1/2"`, `6"`). Base width comes from AREMA Manual 2012, Table 4-3-17, via the A&K catalog: the section code is checked first (`90RA`, `9040`), then the nominal size. Section and Base slicers apply only when the family includes Rail or Transition Rail.
 
 ## Data
 

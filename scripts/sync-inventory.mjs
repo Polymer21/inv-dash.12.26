@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { buildFeed } from "../shared/build-feed.mjs";
+import { extractItem, extractItems, formatSyncSummary, pageHasMore } from "../shared/zoho-response.mjs";
 import { LoginRequiredError, ZohoAuthProvider, explainAuthError, markFeedAuthError, savedAccess } from "./zoho-oauth.mjs";
 
 const CONCURRENCY = 4;
@@ -22,27 +23,61 @@ export function syncStartupMessage({ mcpUrl, orgId, signedIn }) {
   return null;
 }
 
+export function loadWarehouseConfig(localPath = path.resolve(process.env.WAREHOUSES_CONFIG || "config/warehouses.local.json"), examplePath = path.resolve("config/warehouses.example.json"), warn = console.warn) {
+  const example = fs.existsSync(examplePath) ? JSON.parse(fs.readFileSync(examplePath, "utf8")) : {};
+  const ignoreLocations = mergeIgnore(example.ignoreLocations);
+  if (!fs.existsSync(localPath)) {
+    warn(
+      "config/warehouses.local.json is missing. Every stocked location is included under its Zoho name with no map coordinates. Copy config/warehouses.example.json to config/warehouses.local.json to place yards.",
+    );
+    return { unmapped: true, warehouses: [], ignoreLocations };
+  }
+  const config = JSON.parse(fs.readFileSync(localPath, "utf8"));
+  if (!Array.isArray(config.warehouses) || config.warehouses.length === 0) {
+    throw new Error("Warehouse config is empty");
+  }
+  return {
+    unmapped: false,
+    warehouses: config.warehouses,
+    ignoreLocations: mergeIgnore(config.ignoreLocations ?? example.ignoreLocations),
+  };
+}
+
+function mergeIgnore(extra) {
+  const names = ["Dropship", ...(Array.isArray(extra) ? extra : [])];
+  return [...new Set(names.map((name) => String(name).trim()).filter(Boolean))];
+}
+
+export function readIgnoreNames(file = path.resolve("config/ignore-items.local.json")) {
+  if (!fs.existsSync(file)) return [];
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+  return Array.isArray(parsed.names) ? parsed.names.map((name) => String(name).trim()).filter(Boolean) : [];
+}
+
 export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
-  const warehouses = readWarehouses();
+  const config = loadWarehouseConfig();
   const client = new Client({ name: "inventory-sync", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(url), {
     authProvider: new ZohoAuthProvider({ interactive: false }),
   });
   try {
     await client.connect(transport);
-    const listed = await client.listTools();
-    const tools = listed.tools ?? [];
+    const catalog = await client.listTools();
+    const tools = catalog.tools ?? [];
     const listTool = pickTool(tools, [/list[-_\s]?items$/i]);
     const getTool = pickTool(tools, [/get[-_\s]?item$/i]);
     if (!listTool || !getTool) throw new Error("Inventory tools were not found on the MCP server");
 
-    const summaries = await listRailItems(client, listTool, organizationId);
-    const details = await mapPool(summaries, CONCURRENCY, (summary) =>
+    const listed = await listActiveItems(client, listTool, organizationId);
+    const details = await mapPool(listed.items, CONCURRENCY, (summary) =>
       withRetry(() => readItem(client, getTool, organizationId, summary)),
     );
     const pulledAt = new Date().toISOString();
     const feed = buildFeed({
-      warehouses,
+      warehouses: config.warehouses,
+      unmapped: config.unmapped,
+      ignoreLocations: config.ignoreLocations,
+      ignoreNames: readIgnoreNames(),
       items: details,
       pulledAt,
       organizationId,
@@ -52,6 +87,20 @@ export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
       throw new Error("Built feed is invalid");
     }
     writeAtomic(feedPath(), feed);
+    const unitsByWarehouse = {};
+    for (const warehouse of feed.warehouses) unitsByWarehouse[warehouse.id] = 0;
+    for (const row of feed.stock) {
+      unitsByWarehouse[row.warehouseId] = (unitsByWarehouse[row.warehouseId] ?? 0) + row.unitsOnHand;
+    }
+    console.log(
+      formatSyncSummary({
+        pages: listed.pages,
+        seen: listed.seen,
+        kept: feed.skus.length,
+        ignored: feed.diagnostics?.skippedIgnored ?? 0,
+        unitsByWarehouse,
+      }),
+    );
     return { skus: feed.skus.length, stock: feed.stock.length };
   } finally {
     await client.close().catch(() => undefined);
@@ -66,38 +115,42 @@ function pickTool(tools, patterns) {
   return null;
 }
 
-async function listRailItems(client, tool, organizationId) {
+async function listActiveItems(client, tool, organizationId) {
   const items = [];
   let page = 1;
+  let pages = 0;
   for (;;) {
     const payload = unwrap(
       await withRetry(() =>
         client.callTool({
           name: tool.name,
-          arguments: argsFor(tool, { organizationId, query: { page, per_page: 200 } }),
+          arguments: argsFor(tool, { organizationId, query: { page, per_page: 200, filter_by: "Status.Active" } }),
         }),
       ),
     );
     const batch = extractItems(payload);
+    pages += 1;
     items.push(...batch);
-    const context = payload.page_context ?? payload.pageContext ?? {};
-    const more = Boolean(context.has_more_page ?? context.hasMorePage);
-    if (!more || batch.length === 0 || page >= 100) break;
+    if (!pageHasMore(payload) || batch.length === 0 || page >= 100) break;
     page += 1;
   }
-  return items.filter((item) => /rail\s*\d+/i.test(itemName(item)));
+  return {
+    pages,
+    seen: items.length,
+    items,
+  };
 }
 
 async function readItem(client, tool, organizationId, summary) {
   const itemId = itemIdOf(summary);
-  if (!itemId) throw new Error("A rail item is missing an id");
+  if (!itemId) throw new Error("An item is missing an id");
   const payload = unwrap(
     await client.callTool({
       name: tool.name,
       arguments: argsFor(tool, { organizationId, path: { item_id: itemId }, query: {} }),
     }),
   );
-  const item = payload.item ?? payload.data?.item ?? payload;
+  const item = extractItem(payload);
   return {
     sku: itemSku(item) || itemSku(summary),
     zohoItemId: String(itemId),
@@ -135,13 +188,6 @@ function unwrap(result) {
   } catch {
     return { text };
   }
-}
-
-function extractItems(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload.items)) return payload.items;
-  if (Array.isArray(payload.data?.items)) return payload.data.items;
-  return [];
 }
 
 function itemName(item) {
@@ -193,18 +239,6 @@ async function withRetry(fn) {
     }
   }
   throw last;
-}
-
-function readWarehouses() {
-  const override = process.env.WAREHOUSES_CONFIG;
-  const local = override ? path.resolve(override) : path.resolve("config/warehouses.local.json");
-  const example = path.resolve("config/warehouses.example.json");
-  const file = fs.existsSync(local) ? local : example;
-  const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  if (!Array.isArray(config.warehouses) || config.warehouses.length === 0) {
-    throw new Error("Warehouse config is empty");
-  }
-  return config.warehouses;
 }
 
 function feedPath() {
