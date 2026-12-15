@@ -1,0 +1,34 @@
+{
+  "warehouses": [
+    {
+      "id": "example-yard-a",
+      "name": "Example Yard A",
+      "matchNames": ["Example Yard A"],
+      "address": {
+        "line1": "100 Example Avenue",
+        "city": "Sample City",
+        "state": "MN",
+        "zip": "00001"
+      },
+      "lat": 44.95,
+      "lng": -93.1,
+      "region": "region-a",
+      "regionLabel": "Region A"
+    },
+    {
+      "id": "example-yard-b",
+      "name": "Example Yard B",
+      "matchNames": ["Example Yard B"],
+      "address": {
+        "line1": "200 Practice Road",
+        "city": "Demo Town",
+        "state": "TX",
+        "zip": "00002"
+      },
+      "lat": 32.75,
+      "lng": -96.8,
+      "region": "region-b",
+      "regionLabel": "Region B"
+    }
+  ]
+}

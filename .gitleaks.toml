@@ -1,0 +1,11 @@
+title = "inventory dashboard"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Example placeholders and the secret scanner itself"
+paths = [
+  '''\.env\.example$''',
+  '''scripts/check-secrets\.mjs$''',
+]

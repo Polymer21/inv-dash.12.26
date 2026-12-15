@@ -1,0 +1,578 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T03:05:00.000Z",
+  "source": {
+    "system": "example",
+    "organizationId": "example",
+    "lastSyncAt": "2026-12-15T03:05:00.000Z",
+    "status": "ok",
+    "message": null
+  },
+  "dimensions": {
+    "railBase": [
+      {
+        "id": "A",
+        "label": "Base A"
+      },
+      {
+        "id": "B",
+        "label": "Base B"
+      },
+      {
+        "id": "C",
+        "label": "Base C"
+      },
+      {
+        "id": "D",
+        "label": "Base D"
+      }
+    ],
+    "condition": [
+      {
+        "id": "new",
+        "label": "New"
+      },
+      {
+        "id": "relay",
+        "label": "Relay"
+      }
+    ],
+    "productType": [
+      {
+        "id": "t1",
+        "label": "Type 1"
+      },
+      {
+        "id": "t2",
+        "label": "Type 2"
+      },
+      {
+        "id": "t3",
+        "label": "Type 3"
+      },
+      {
+        "id": "t4",
+        "label": "Type 4"
+      }
+    ],
+    "region": [
+      {
+        "id": "region-a",
+        "label": "Region A"
+      },
+      {
+        "id": "region-b",
+        "label": "Region B"
+      }
+    ],
+    "length": [
+      {
+        "id": "40",
+        "label": "40"
+      },
+      {
+        "id": "60",
+        "label": "60"
+      },
+      {
+        "id": "80",
+        "label": "80"
+      }
+    ]
+  },
+  "warehouses": [
+    {
+      "id": "example-yard-a",
+      "name": "Example Yard A",
+      "address": {
+        "line1": "100 Example Avenue",
+        "city": "Sample City",
+        "state": "MN",
+        "zip": "00001"
+      },
+      "lat": 44.95,
+      "lng": -93.1,
+      "region": "region-a",
+      "tracksStock": true,
+      "lastSyncedAt": "2026-12-15T03:05:00.000Z"
+    },
+    {
+      "id": "example-yard-b",
+      "name": "Example Yard B",
+      "address": {
+        "line1": "200 Practice Road",
+        "city": "Demo Town",
+        "state": "TX",
+        "zip": "00002"
+      },
+      "lat": 32.75,
+      "lng": -96.8,
+      "region": "region-b",
+      "tracksStock": true,
+      "lastSyncedAt": "2026-12-15T03:05:00.000Z"
+    }
+  ],
+  "skus": [
+    {
+      "sku": "DEMO-1001",
+      "name": "Example Base A Type 1 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1002",
+      "name": "Example Base A Type 2 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t2",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1003",
+      "name": "Example Base B Type 1 60 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t1",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1004",
+      "name": "Example Base B Type 2 60 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t2",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1005",
+      "name": "Example Base A Type 3 80 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t3",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1006",
+      "name": "Example Base B Type 3 80 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t3",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1007",
+      "name": "Example Base C Type 1 40 N",
+      "description": "New - example stock",
+      "railBase": "C",
+      "condition": "new",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1008",
+      "name": "Example Base D Type 2 60 N",
+      "description": "New - example stock",
+      "railBase": "D",
+      "condition": "new",
+      "productType": "t2",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1009",
+      "name": "Example Base A Type 1 40 R1",
+      "description": "Relay - example stock",
+      "railBase": "A",
+      "condition": "relay",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": "R1",
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1010",
+      "name": "Example Base B Type 4 40 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t4",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1011",
+      "name": "Example Base C Type 3 80 N",
+      "description": "New - example stock",
+      "railBase": "C",
+      "condition": "new",
+      "productType": "t3",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1012",
+      "name": "Example Base A Type 1 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1013",
+      "name": "Example Base B Type 2 60 R1",
+      "description": "Relay - example stock",
+      "railBase": "B",
+      "condition": "relay",
+      "productType": "t2",
+      "length": "60",
+      "relayGrade": "R1",
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1014",
+      "name": "Example Base D Type 3 R1",
+      "description": "Relay - example stock",
+      "railBase": "D",
+      "condition": "relay",
+      "productType": "t3",
+      "length": null,
+      "relayGrade": "R1",
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1015",
+      "name": "Example Base A Type 2 80 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t2",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1016",
+      "name": "Example Base C Type 4 40 N",
+      "description": "New - example stock",
+      "railBase": "C",
+      "condition": "new",
+      "productType": "t4",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1017",
+      "name": "Example Base A Type 1 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1018",
+      "name": "Example Base B Type 2 60 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t2",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1019",
+      "name": "Example Base A Type 3 80 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t3",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1020",
+      "name": "Example Base B Type 1 60 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t1",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1021",
+      "name": "Example Base A Type 2 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t2",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1022",
+      "name": "Example Base B Type 3 80 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t3",
+      "length": "80",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1023",
+      "name": "Example Base A Type 1 40 N",
+      "description": "New - example stock",
+      "railBase": "A",
+      "condition": "new",
+      "productType": "t1",
+      "length": "40",
+      "relayGrade": null,
+      "unit": "PER NT"
+    },
+    {
+      "sku": "DEMO-1024",
+      "name": "Example Base B Type 2 60 N",
+      "description": "New - example stock",
+      "railBase": "B",
+      "condition": "new",
+      "productType": "t2",
+      "length": "60",
+      "relayGrade": null,
+      "unit": "PER NT"
+    }
+  ],
+  "stock": [
+    {
+      "sku": "DEMO-1001",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 500
+    },
+    {
+      "sku": "DEMO-1001",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 200
+    },
+    {
+      "sku": "DEMO-1002",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 320
+    },
+    {
+      "sku": "DEMO-1002",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 140
+    },
+    {
+      "sku": "DEMO-1003",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 280
+    },
+    {
+      "sku": "DEMO-1003",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 90
+    },
+    {
+      "sku": "DEMO-1004",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 210
+    },
+    {
+      "sku": "DEMO-1004",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 70
+    },
+    {
+      "sku": "DEMO-1005",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 160
+    },
+    {
+      "sku": "DEMO-1005",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 110
+    },
+    {
+      "sku": "DEMO-1006",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 90
+    },
+    {
+      "sku": "DEMO-1006",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 60
+    },
+    {
+      "sku": "DEMO-1007",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 150
+    },
+    {
+      "sku": "DEMO-1007",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 40
+    },
+    {
+      "sku": "DEMO-1008",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 80
+    },
+    {
+      "sku": "DEMO-1009",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 240
+    },
+    {
+      "sku": "DEMO-1009",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 100
+    },
+    {
+      "sku": "DEMO-1010",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 130
+    },
+    {
+      "sku": "DEMO-1010",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 50
+    },
+    {
+      "sku": "DEMO-1011",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 70
+    },
+    {
+      "sku": "DEMO-1011",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 30
+    },
+    {
+      "sku": "DEMO-1012",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 110
+    },
+    {
+      "sku": "DEMO-1012",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 40
+    },
+    {
+      "sku": "DEMO-1013",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 75
+    },
+    {
+      "sku": "DEMO-1013",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 25
+    },
+    {
+      "sku": "DEMO-1014",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 40
+    },
+    {
+      "sku": "DEMO-1015",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 95
+    },
+    {
+      "sku": "DEMO-1015",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 55
+    },
+    {
+      "sku": "DEMO-1016",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 45
+    },
+    {
+      "sku": "DEMO-1017",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 20
+    },
+    {
+      "sku": "DEMO-1017",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 36
+    },
+    {
+      "sku": "DEMO-1018",
+      "warehouseId": "example-yard-a",
+      "unitsOnHand": 15
+    },
+    {
+      "sku": "DEMO-1018",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 28
+    },
+    {
+      "sku": "DEMO-1019",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 22
+    },
+    {
+      "sku": "DEMO-1020",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 18
+    },
+    {
+      "sku": "DEMO-1021",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 16
+    },
+    {
+      "sku": "DEMO-1022",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 14
+    },
+    {
+      "sku": "DEMO-1023",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 12
+    },
+    {
+      "sku": "DEMO-1024",
+      "warehouseId": "example-yard-b",
+      "unitsOnHand": 11
+    }
+  ]
+}
