@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { geoAlbersUsa, geoPath, type GeoPermissibleObjects } from "d3-geo";
+import { zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import atlas from "us-atlas/states-10m.json";
@@ -25,38 +26,67 @@ type Props = {
 
 const topology = atlas as unknown as Topology<{ states: GeometryCollection }>;
 const states = feature(topology, topology.objects.states);
+const lower48 = {
+  type: "FeatureCollection" as const,
+  features: states.features.filter((shape) => !["02", "15"].includes(String(shape.id).padStart(2, "0"))),
+};
+
+/** Width-fit the lower 48 and pin it to the top of the card so the coasts sit near the edges. */
+function fitLower48(width: number) {
+  const side = 4;
+  const top = 6;
+  const inner = Math.max(10, width - side * 2);
+  const projection = geoAlbersUsa();
+  projection.fitExtent(
+    [
+      [0, 0],
+      [inner, inner],
+    ],
+    lower48 as GeoPermissibleObjects,
+  );
+  const bounds = geoPath(projection).bounds(lower48 as GeoPermissibleObjects);
+  const translate = projection.translate();
+  projection.translate([translate[0] + (side - bounds[0][0]), translate[1] + (top - bounds[0][1])]);
+  return projection;
+}
 
 export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [size, setSize] = useState({ width: 0, height: 0, focusX: 0, focusY: 0 });
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [tipHeight, setTipHeight] = useState(200);
 
   useLayoutEffect(() => {
     const node = hostRef.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
+    const measure = () => {
+      const card = node.getBoundingClientRect();
+      const drawer = node.closest(".stage")?.querySelector(".drawer");
+      const visibleRight = drawer ? Math.min(card.right, drawer.getBoundingClientRect().left) : card.right;
+      setSize({
+        width: node.clientWidth,
+        height: node.clientHeight,
+        focusX: Math.max(48, (visibleRight - card.left) / 2),
+        focusY: node.clientHeight / 2,
+      });
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [selectedId]);
 
-  const projection = useMemo(() => {
-    const next = geoAlbersUsa();
-    if (size.width > 0 && size.height > 0) {
-      next.fitExtent(
-        [
-          [28, 12],
-          [Math.max(80, size.width - 28), Math.max(48, size.height - 96)],
-        ],
-        states as GeoPermissibleObjects,
-      );
-    }
-    return next;
-  }, [size]);
+  const projection = useMemo(() => (size.width > 0 ? fitLower48(size.width) : geoAlbersUsa()), [size.width]);
 
   const path = useMemo(() => geoPath(projection), [projection]);
+  const zoom = useMemo(() => {
+    if (!selectedId || size.width === 0) return zoomIdentity;
+    const selected = warehouses.find((entry) => entry.warehouse.id === selectedId);
+    const point = selected ? projection([selected.warehouse.lng, selected.warehouse.lat]) : null;
+    if (!point) return zoomIdentity;
+    const scale = 2;
+    return zoomIdentity.translate(size.focusX - scale * point[0], size.focusY - scale * point[1]).scale(scale);
+  }, [projection, selectedId, size.focusX, size.focusY, size.width, warehouses]);
   const uMax = warehouses.reduce((max, entry) => Math.max(max, entry.units), 0);
   const ordered = [...warehouses].sort((a, b) => b.units - a.units);
   const hovered = warehouses.find((entry) => entry.warehouse.id === hoverId) ?? null;
@@ -66,9 +96,11 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
     <div className="map-card" ref={hostRef}>
       {size.width > 0 ? (
         <svg className="map-svg" role="img" aria-label="United States map">
-          {states.features.map((shape) => (
-            <path key={String(shape.id)} d={path(shape) ?? ""} fill="var(--color-map-land)" />
-          ))}
+          <g className="map-zoom" style={{ transform: cssZoom(zoom) }}>
+            {states.features.map((shape) => (
+              <path key={String(shape.id)} d={path(shape) ?? ""} fill="var(--color-map-land)" />
+            ))}
+          </g>
         </svg>
       ) : null}
       {ordered.map((entry, index) => {
@@ -78,7 +110,7 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
         const dimmed = hovered != null && hovered.warehouse.id !== entry.warehouse.id;
         const selected = selectedId === entry.warehouse.id;
         const hoveredThis = hovered?.warehouse.id === entry.warehouse.id;
-        const [x, y] = point;
+        const [x, y] = zoom.apply(point);
         return (
           <div key={entry.warehouse.id}>
             <button
@@ -114,6 +146,7 @@ export function MapView({ warehouses, selectedId, onSelect, onClear, empty }: Pr
         <Tooltip
           entry={hovered}
           projection={projection}
+          zoom={zoom}
           width={size.width}
           height={size.height}
           uMax={uMax}
@@ -157,9 +190,14 @@ function Legend({ uMax, values }: { uMax: number; values: number[] }) {
   );
 }
 
+function cssZoom(transform: ZoomTransform) {
+  return `translate(${transform.x}px, ${transform.y}px) scale(${transform.k})`;
+}
+
 function Tooltip({
   entry,
   projection,
+  zoom,
   width,
   height,
   uMax,
@@ -168,6 +206,7 @@ function Tooltip({
 }: {
   entry: MapWarehouse;
   projection: ReturnType<typeof geoAlbersUsa>;
+  zoom: ZoomTransform;
   width: number;
   height: number;
   uMax: number;
@@ -182,8 +221,9 @@ function Tooltip({
     }
   });
 
-  const point = projection([entry.warehouse.lng, entry.warehouse.lat]);
-  if (!point) return null;
+  const projected = projection([entry.warehouse.lng, entry.warehouse.lat]);
+  if (!projected) return null;
+  const point = zoom.apply(projected);
   const diameter = bubbleDiameter(entry.units, uMax);
   const radius = diameter / 2;
   const anchorW = 8;

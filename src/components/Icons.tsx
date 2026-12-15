@@ -42,7 +42,17 @@ export function WorkspaceMark() {
   );
 }
 
-export function GridIcon() {
+export function GridIcon({ outlined = false }: { outlined?: boolean }) {
+  if (outlined) {
+    return (
+      <svg className="icon-16" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="1.8" y="1.8" width="4.6" height="4.6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <rect x="9.6" y="1.8" width="4.6" height="4.6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <rect x="1.8" y="9.6" width="4.6" height="4.6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <rect x="9.6" y="9.6" width="4.6" height="4.6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  }
   return (
     <svg className="icon-16" viewBox="0 0 16 16" aria-hidden="true">
       <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" fill="currentColor" />

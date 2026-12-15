@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             ) : (
               <div key={entry.id} className="nav-item upcoming" aria-disabled="true" title="Coming soon">
-                <GridIcon />
+                <GridIcon outlined />
                 <span className="copy nav-text">
                   <span>{entry.title}</span>
                   <span className="soon">Coming soon</span>

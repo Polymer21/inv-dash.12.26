@@ -18,7 +18,15 @@ await page.goto(`${base}/inventory?base=A,B&cond=new&type=t1,t2,t3&added=region`
 await page.getByRole("button", { name: /Example Yard B/ }).click();
 await page.getByRole("dialog", { name: "Example Yard B" }).waitFor();
 await page.mouse.move(640, 30);
+await page.waitForTimeout(400);
 await page.screenshot({ path: path.join(out, "drilldown-drawer.png") });
+
+await page.goto(`${base}/inventory?base=A,B&cond=new&type=t1,t2,t3&added=region`, { waitUntil: "networkidle" });
+await page.getByRole("button", { name: /Example Yard A/ }).click();
+await page.getByRole("dialog", { name: "Example Yard A" }).waitFor();
+await page.mouse.move(640, 30);
+await page.waitForTimeout(400);
+await page.screenshot({ path: path.join(out, "drilldown-yard-a.png") });
 
 await page.goto(`${base}/inventory?region=region-b&added=region`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: /Example Yard B/ }).waitFor();
