@@ -18,10 +18,8 @@
     "secrets:check": "node scripts/check-secrets.mjs --staged",
     "secrets:history": "node scripts/check-secrets.mjs --history",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "prepare": "simple-git-hooks"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "node scripts/check-secrets.mjs --staged"
+    "setup": "node scripts/install-hooks.mjs",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
@@ -45,7 +43,6 @@
     "@vitejs/plugin-react": "^5.1.2",
     "concurrently": "^9.2.1",
     "playwright": "^1.57.0",
-    "simple-git-hooks": "^2.13.1",
     "typescript": "^5.9.3",
     "vite": "^7.3.0"
   }

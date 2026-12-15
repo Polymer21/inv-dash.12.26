@@ -7,12 +7,29 @@ import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { contentHasBlockedSecret } from "./check-secrets.mjs";
+import { syncStartupMessage } from "./sync-inventory.mjs";
 import { ZohoAuthProvider, markFeedAuthError, readAuthStore, savedAccess } from "./zoho-oauth.mjs";
 
 const MCP = "https://mcp.example.test/mcp";
 const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource";
 const ACCESS = ["access", "token"].join("_");
 const REFRESH = ["refresh", "token"].join("_");
+
+test("an empty env or missing sign-in is named directly", () => {
+  assert.equal(
+    syncStartupMessage({ mcpUrl: "", orgId: "", signedIn: false }),
+    "ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env",
+  );
+  assert.equal(
+    syncStartupMessage({ mcpUrl: "https://example.invalid/inventory-mcp", orgId: "your-organization-id", signedIn: false }),
+    "ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env",
+  );
+  assert.equal(
+    syncStartupMessage({ mcpUrl: "https://mcp.example.test/mcp", orgId: "example", signedIn: false }),
+    "not signed in, run npm run zoho:login",
+  );
+  assert.equal(syncStartupMessage({ mcpUrl: "https://mcp.example.test/mcp", orgId: "example", signedIn: true }), null);
+});
 
 test("a 401 starts login, then the authorization code is exchanged", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zoho-auth-"));
