@@ -1,7 +1,16 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RATE_LIMIT_EXIT, RATE_LIMIT_MESSAGE, SYNC_INTERVAL_MS, cacheIsFresh, nextBlockBackoff } from "../shared/sync-pace.mjs";
+import {
+  DAILY_LIMIT_EXIT,
+  DAILY_LIMIT_MESSAGE,
+  RATE_LIMIT_EXIT,
+  RATE_LIMIT_MESSAGE,
+  SYNC_INTERVAL_MS,
+  cacheIsFresh,
+  msUntilNextUtcDay,
+  nextBlockBackoff,
+} from "../shared/sync-pace.mjs";
 import { readItemCache } from "../shared/sync-run.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "sync-inventory.mjs");
@@ -9,18 +18,25 @@ let backoffMs = 0;
 let running = false;
 let timer;
 
-export function watchDecision({ cache, now = Date.now(), exitCode = null, backoffMs: prior = 0 }) {
+export function watchDecision({ cache, now = Date.now(), exitCode = null, backoffMs: prior = 0, intervalMs = SYNC_INTERVAL_MS }) {
+  if (exitCode === DAILY_LIMIT_EXIT) {
+    return { action: "wait-utc", wait: msUntilNextUtcDay(now), backoffMs: prior };
+  }
   if (exitCode === RATE_LIMIT_EXIT) {
     const wait = nextBlockBackoff(prior);
     return { action: "backoff", wait, backoffMs: wait };
   }
+  if (exitCode === 0) {
+    return { action: "wait", wait: intervalMs, backoffMs: 0, failed: false };
+  }
   if (exitCode != null) {
-    return { action: "wait", wait: SYNC_INTERVAL_MS, backoffMs: 0, failed: exitCode !== 0 };
+    return { action: "wait", wait: intervalMs, backoffMs: prior, failed: true };
   }
-  if (cacheIsFresh(cache, now, SYNC_INTERVAL_MS)) {
-    return { action: "skip", wait: SYNC_INTERVAL_MS, backoffMs: 0 };
+  if (prior > 0) return { action: "sync", wait: intervalMs, backoffMs: prior };
+  if (cacheIsFresh(cache, now, intervalMs)) {
+    return { action: "skip", wait: intervalMs, backoffMs: 0 };
   }
-  return { action: "sync", wait: SYNC_INTERVAL_MS, backoffMs: 0 };
+  return { action: "sync", wait: intervalMs, backoffMs: 0 };
 }
 
 function schedule(ms, exitCode) {
@@ -34,6 +50,11 @@ function wake(exitCode) {
   if (decision.action === "backoff") {
     console.error(RATE_LIMIT_MESSAGE);
     console.error(`Next sync in ${Math.round(decision.wait / 60000)} minutes.`);
+    schedule(decision.wait, null);
+    return;
+  }
+  if (decision.action === "wait-utc") {
+    console.error(DAILY_LIMIT_MESSAGE);
     schedule(decision.wait, null);
     return;
   }

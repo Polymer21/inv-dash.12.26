@@ -1,11 +1,16 @@
 /** Pace Zoho calls and decide which items still need a detail request. */
 
 export const DEFAULT_RATE_PER_MIN = 50;
+export const DEFAULT_DAILY_BUDGET = 1800;
+export const BULK_BATCH = 50;
 export const MIN_BLOCK_BACKOFF_MS = 15 * 60 * 1000;
 export const SYNC_INTERVAL_MS = 30 * 60 * 1000;
 export const RATE_LIMIT_EXIT = 44;
+export const DAILY_LIMIT_EXIT = 45;
 export const RATE_LIMIT_MESSAGE =
   "Zoho blocked this organization for too many requests (code 44). The last good inventory is unchanged. Wait at least 15 minutes before syncing again.";
+export const DAILY_LIMIT_MESSAGE =
+  "Zoho blocked this organization for the daily request limit (code 45). The last good inventory is unchanged. The next sync waits until the next UTC day.";
 
 export class RateLimitError extends Error {
   constructor(message = RATE_LIMIT_MESSAGE) {
@@ -16,8 +21,34 @@ export class RateLimitError extends Error {
   }
 }
 
+export class DailyLimitError extends Error {
+  constructor(message = DAILY_LIMIT_MESSAGE) {
+    super(message);
+    this.name = "DailyLimitError";
+    this.code = 45;
+  }
+}
+
+export class BudgetExceededError extends Error {
+  constructor(needed, remaining) {
+    super(`Refusing to sync: this run needs ${needed} more calls and ${remaining} remain in today's budget.`);
+    this.name = "BudgetExceededError";
+    this.needed = needed;
+    this.remaining = remaining;
+  }
+}
+
+export function isDailyLimited(error) {
+  if (!error) return false;
+  if (error instanceof DailyLimitError || error.name === "DailyLimitError" || error.code === 45) return true;
+  const text = `${error.message ?? ""}`;
+  if (/"code"\s*:\s*45\b/.test(text) || /\bcode\s*[:=]\s*45\b/.test(text)) return true;
+  return isDailyLimited(error.cause);
+}
+
 export function isRateLimited(error) {
   if (!error) return false;
+  if (isDailyLimited(error)) return false;
   if (error instanceof RateLimitError || error.name === "RateLimitError") return true;
   if (error.code === 44 || error.status === 429 || error.statusCode === 429) return true;
   const text = `${error.message ?? ""} ${error.code ?? ""} ${error.status ?? ""}`;
@@ -99,32 +130,55 @@ export function detailFromSummary(summary, locations) {
   };
 }
 
+export function msUntilNextUtcDay(now = Date.now()) {
+  const date = new Date(now);
+  const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  return Math.max(0, next - date.getTime());
+}
+
+export function utcDay(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+/** 1 locations call plus one page per 200 items for each yard. */
+export function estimatePrimaryCalls({ yards, itemCount = 1700 }) {
+  const pages = Math.max(1, Math.ceil(Math.max(1, itemCount) / 200));
+  return 1 + Math.max(0, yards) * pages;
+}
+
+export function estimateBulkCalls(itemCount, batchSize = BULK_BATCH) {
+  if (itemCount <= 0) return 0;
+  return Math.ceil(itemCount / batchSize);
+}
+
 /**
- * Items with location stock on the list row are ready.
- * Ignore-listed names never become detail calls.
- * Unchanged cached items are reused.
+ * Location-filtered list rows are specific when a location stock field is numeric,
+ * or when stock_on_hand differs across yards. Identical stock_on_hand on every
+ * shared item, or no stock field at all, is not per-yard stock.
  */
-export function planDetailFetches({ summaries, cache, ignoreNames = [] }) {
-  const ignored = new Set(ignoreNames.map((name) => String(name).trim()).filter(Boolean));
-  const stored = cache?.items ?? {};
-  const ready = [];
-  const pending = [];
-  for (const summary of summaries) {
-    const name = String(summary?.name ?? summary?.item_name ?? "").trim();
-    if (ignored.has(name)) continue;
-    const listed = locationsFromList(summary);
-    if (listed) {
-      ready.push(detailFromSummary(summary, listed));
-      continue;
-    }
-    const id = String(summary?.item_id ?? summary?.itemId ?? summary?.id ?? "");
-    const modified = String(summary?.last_modified_time ?? summary?.lastModifiedTime ?? "");
-    const prior = stored[id];
-    if (prior?.detail && modified && prior.lastModified === modified) {
-      ready.push(prior.detail);
-      continue;
-    }
-    pending.push(summary);
+export function detectStockScope(observations) {
+  if (!observations.length || observations.every((row) => row.stock == null)) return "missing";
+  if (observations.some((row) => row.field === "location")) return "specific";
+  const byItem = new Map();
+  for (const row of observations) {
+    if (row.stock == null) continue;
+    if (!byItem.has(row.itemId)) byItem.set(row.itemId, []);
+    byItem.get(row.itemId).push(row.stock);
   }
-  return { ready, pending };
+  let compared = 0;
+  let identical = 0;
+  for (const stocks of byItem.values()) {
+    if (stocks.length < 2) continue;
+    compared += 1;
+    if (stocks.every((value) => value === stocks[0])) identical += 1;
+  }
+  if (compared > 0 && identical === compared) return "identical";
+  return "specific";
+}
+
+export function chunkIds(ids, batchSize = BULK_BATCH) {
+  const size = Math.max(1, batchSize);
+  const chunks = [];
+  for (let index = 0; index < ids.length; index += size) chunks.push(ids.slice(index, index + size));
+  return chunks;
 }

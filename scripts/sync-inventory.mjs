@@ -4,9 +4,26 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { buildFeed } from "../shared/build-feed.mjs";
-import { DEFAULT_RATE_PER_MIN, RATE_LIMIT_EXIT, RATE_LIMIT_MESSAGE, RateLimitError } from "../shared/sync-pace.mjs";
-import { ITEM_CACHE_PATH, readItemCache, runSync, writeItemCache } from "../shared/sync-run.mjs";
-import { extractItem, formatSyncSummary } from "../shared/zoho-response.mjs";
+import {
+  BudgetExceededError,
+  DAILY_LIMIT_EXIT,
+  DAILY_LIMIT_MESSAGE,
+  DEFAULT_DAILY_BUDGET,
+  DEFAULT_RATE_PER_MIN,
+  RATE_LIMIT_EXIT,
+  RATE_LIMIT_MESSAGE,
+  RateLimitError,
+} from "../shared/sync-pace.mjs";
+import {
+  BUDGET_PATH,
+  ITEM_CACHE_PATH,
+  LOCATION_CACHE_PATH,
+  readBudget,
+  readItemCache,
+  runSync,
+  writeJson,
+} from "../shared/sync-run.mjs";
+import { formatSyncSummary } from "../shared/zoho-response.mjs";
 import { LoginRequiredError, ZohoAuthProvider, explainAuthError, markFeedAuthError, savedAccess } from "./zoho-oauth.mjs";
 
 export function syncStartupMessage({ mcpUrl, orgId, signedIn }) {
@@ -62,23 +79,50 @@ export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
     const catalog = await client.listTools();
     const tools = catalog.tools ?? [];
     const listTool = pickTool(tools, [/list[-_\s]?items$/i]);
-    const getTool = pickTool(tools, [/get[-_\s]?item$/i]);
-    if (!listTool || !getTool) throw new Error("Inventory tools were not found on the MCP server");
+    const locationTool = pickTool(tools, [/list[-_\s]?locations$/i]);
+    const bulkTool = tools.find((tool) => /itemdetails|list[-_\s]?item[-_\s]?details/i.test(tool.name));
+    if (!listTool || !locationTool) throw new Error("Inventory tools were not found on the MCP server");
 
     const perMinute = Number(process.env.ZOHO_RATE_LIMIT_PER_MIN) || DEFAULT_RATE_PER_MIN;
-    const concurrency = Math.min(2, Math.max(1, Number(process.env.ZOHO_SYNC_CONCURRENCY) || 1));
     const cacheFile = path.resolve(process.env.ZOHO_ITEM_CACHE || ITEM_CACHE_PATH);
+    const budgetFile = path.resolve(process.env.ZOHO_BUDGET_PATH || BUDGET_PATH);
+    const locationFile = path.resolve(process.env.ZOHO_LOCATION_CACHE || LOCATION_CACHE_PATH);
+    const budgetLimit = Number(process.env.ZOHO_DAILY_BUDGET) || DEFAULT_DAILY_BUDGET;
+    const budget = readBudget(budgetFile, Date.now(), budgetLimit);
+    const previous = readItemCache(cacheFile);
     const collected = await runSync({
-      cache: readItemCache(cacheFile),
+      warehouses: config.warehouses,
+      unmapped: config.unmapped,
       ignoreNames: readIgnoreNames(),
+      ignoreLocations: config.ignoreLocations,
+      checkpoint: previous.complete === false ? previous : null,
       perMinute,
-      concurrency,
+      knownItemCount: previous.lastActiveCount || 1700,
       log: (line) => console.log(line),
-      listPage: (_page, query) =>
-        callTool(client, listTool, argsFor(listTool, { organizationId, query })),
-      getItem: (summary) => readItem(client, getTool, organizationId, summary),
+      warn: (line) => console.warn(line),
+      budget,
+      onCharge: () => writeJson(budgetFile, { day: budget.day, calls: budget.calls }),
+      onCheckpoint: (state) => writeJson(cacheFile, state),
+      listLocations: () => callTool(client, locationTool, argsFor(locationTool, { organizationId, query: {} })),
+      listItemsPage: ({ page, locationId }) =>
+        callTool(
+          client,
+          listTool,
+          argsFor(listTool, {
+            organizationId,
+            query: { page, per_page: 200, filter_by: "Status.Active", location_id: locationId },
+          }),
+        ),
+      listItemDetails: bulkTool
+        ? (ids) =>
+            callTool(
+              client,
+              bulkTool,
+              argsFor(bulkTool, { organizationId, query: { item_ids: ids.join(",") } }),
+            )
+        : null,
     });
-    const pulledAt = collected.cache.syncedAt;
+    const pulledAt = new Date().toISOString();
     const feed = buildFeed({
       warehouses: config.warehouses,
       unmapped: config.unmapped,
@@ -93,7 +137,13 @@ export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
       throw new Error("Built feed is invalid");
     }
     writeAtomic(feedPath(), feed);
-    writeItemCache(cacheFile, collected.cache);
+    writeJson(cacheFile, {
+      complete: true,
+      syncedAt: pulledAt,
+      lastActiveCount: collected.lastActiveCount ?? collected.items.length,
+      items: {},
+    });
+    if (collected.locations) writeJson(locationFile, { locations: collected.locations });
     const unitsByWarehouse = {};
     for (const warehouse of feed.warehouses) unitsByWarehouse[warehouse.id] = 0;
     for (const row of feed.stock) {
@@ -101,8 +151,8 @@ export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
     }
     console.log(
       formatSyncSummary({
-        pages: collected.pages,
-        seen: collected.seen,
+        pages: collected.listCalls,
+        seen: collected.lastActiveCount ?? collected.items.length,
         kept: feed.skus.length,
         ignored: feed.diagnostics?.skippedIgnored ?? 0,
         unitsByWarehouse,
@@ -129,21 +179,6 @@ async function callTool(client, tool, args) {
       arguments: args,
     }),
   );
-}
-
-async function readItem(client, tool, organizationId, summary) {
-  const itemId = itemIdOf(summary);
-  if (!itemId) throw new Error("An item is missing an id");
-  const payload = await callTool(client, tool, argsFor(tool, { organizationId, path: { item_id: itemId }, query: {} }));
-  const item = extractItem(payload);
-  return {
-    sku: itemSku(item) || itemSku(summary),
-    zohoItemId: String(itemId),
-    name: itemName(item) || itemName(summary),
-    description: item.description ?? summary.description ?? "",
-    lastModified: item.last_modified_time ?? item.lastModifiedTime ?? summary.last_modified_time ?? "",
-    locations: locationsOf(item, item.last_modified_time ?? item.lastModifiedTime ?? summary.last_modified_time),
-  };
 }
 
 function argsFor(tool, { organizationId, query, path: pathVars }) {
@@ -174,27 +209,6 @@ function unwrap(result) {
   } catch {
     return { text };
   }
-}
-
-function itemName(item) {
-  return String(item?.name ?? item?.item_name ?? "");
-}
-
-function itemIdOf(item) {
-  return String(item?.item_id ?? item?.itemId ?? item?.id ?? "");
-}
-
-function itemSku(item) {
-  return String(item?.sku ?? item?.sku_code ?? "").trim();
-}
-
-function locationsOf(item, fallbackModified) {
-  const list = item?.locations ?? item?.warehouses ?? [];
-  return list.map((location) => ({
-    name: location.location_name ?? location.warehouse_name ?? location.name ?? "",
-    onHand: Number(location.location_stock_on_hand ?? location.warehouse_stock_on_hand ?? location.stock_on_hand ?? 0),
-    lastModified: location.last_modified_time ?? fallbackModified ?? null,
-  }));
 }
 
 function feedPath() {
@@ -266,6 +280,15 @@ if (isMain) {
     });
     console.log(`Sync wrote ${count.skus} SKUs and ${count.stock} stock rows.`);
   } catch (error) {
+    if (error instanceof BudgetExceededError) {
+      console.error(error.message);
+      process.exit(2);
+    }
+    if (error instanceof DailyLimitError || error?.code === 45) {
+      markFeedAuthError(DAILY_LIMIT_MESSAGE);
+      console.error(DAILY_LIMIT_MESSAGE);
+      process.exit(DAILY_LIMIT_EXIT);
+    }
     if (error instanceof RateLimitError || error?.code === 44) {
       markFeedAuthError(RATE_LIMIT_MESSAGE);
       console.error(RATE_LIMIT_MESSAGE);

@@ -27,6 +27,12 @@ export function pageHasMore(payload) {
   return Boolean(context.has_more_page ?? context.hasMorePage);
 }
 
+export function extractLocations(payload) {
+  const body = zohoData(payload);
+  const list = body.locations ?? payload?.locations ?? [];
+  return Array.isArray(list) ? list : [];
+}
+
 export function extractItems(payload) {
   const body = zohoData(payload);
   if (Array.isArray(body)) return body;
