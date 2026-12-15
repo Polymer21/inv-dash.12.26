@@ -13,6 +13,7 @@ try {
     console.log("Signed in. Saved credentials for later syncs.");
   }
   console.log("Run npm run dev:all when you are ready.");
+  process.exit(0);
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Sign-in failed");
   process.exit(1);

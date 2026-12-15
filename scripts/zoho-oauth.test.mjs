@@ -8,7 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { contentHasBlockedSecret } from "./check-secrets.mjs";
 import { syncStartupMessage } from "./sync-inventory.mjs";
-import { ZohoAuthProvider, markFeedAuthError, readAuthStore, savedAccess } from "./zoho-oauth.mjs";
+import { ZohoAuthProvider, markFeedAuthError, readAuthStore, savedAccess, waitForCallback } from "./zoho-oauth.mjs";
 
 const MCP = "https://mcp.example.test/mcp";
 const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource";
@@ -220,6 +220,19 @@ function mockFetch({ registration = true, refreshStatus = 200, onToken } = {}) {
     return new Response("not found", { status: 404 });
   };
 }
+
+test("the sign-in callback server closes after the code is saved", async () => {
+  const port = 39118;
+  const pending = waitForCallback({ port, expectedState: () => "state-ok" });
+  await pending.ready;
+  const response = await fetch(`http://127.0.0.1:${port}/callback?code=demo-code&state=state-ok`);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Signed in/);
+  assert.equal(await pending.done, "demo-code");
+  pending.close();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await assert.rejects(() => fetch(`http://127.0.0.1:${port}/callback?code=again&state=state-ok`));
+});
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {

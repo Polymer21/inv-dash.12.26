@@ -5,13 +5,17 @@ import { Icon, WarningIcon } from "../../components/Icons";
 import { downloadCsv, toCsv } from "../../lib/csv";
 import { useInventoryFeed } from "../../lib/useFeed";
 import {
+  ADDABLE,
   filtersFromParams,
   filtersToParams,
+  railDimensionsEnabled,
   toMetricFilters,
   toggleAdded,
   togglePinned,
+  type DimensionKey,
   type FilterState,
 } from "../../lib/filters";
+import { baseLabel } from "../../lib/railBaseWidth";
 import { formatDataAsOf, formatSynced, formatUnits } from "../../lib/format";
 import type { Feed } from "../../lib/schema";
 import { useShell } from "../../shell/ShellContext";
@@ -19,7 +23,17 @@ import { Drawer } from "./Drawer";
 import { MapView } from "./MapView";
 import { SlicerRail } from "./SlicerRail";
 
-type DimensionKey = "railBase" | "condition" | "productType" | "region" | "length";
+const EMPTY_FILTERS = {
+  family: null,
+  condition: null,
+  section: null,
+  grade: null,
+  productType: null,
+  finish: null,
+  length: null,
+  base: null,
+  region: null,
+} as const;
 
 export function InventoryDashboard() {
   const { phase, feed, error, now, refreshing, refresh } = useInventoryFeed();
@@ -35,13 +49,8 @@ export function InventoryDashboard() {
   const summary = useMemo(() => (index && metric ? kpis(index, metric) : null), [index, metric]);
   const counts = useMemo(() => {
     if (!index || !metric) return null;
-    return {
-      railBase: optionCounts(index, metric, "railBase"),
-      condition: optionCounts(index, metric, "condition"),
-      productType: optionCounts(index, metric, "productType"),
-      region: optionCounts(index, metric, "region"),
-      length: optionCounts(index, metric, "length"),
-    };
+    const keys: DimensionKey[] = ["family", "condition", "section", "grade", "productType", "finish", "length", "base", "region"];
+    return Object.fromEntries(keys.map((key) => [key, optionCounts(index, metric, key)])) as Record<DimensionKey, Map<string, number>>;
   }, [index, metric]);
   const mapWarehouses = useMemo(() => {
     if (!index || !metric) return [];
@@ -60,19 +69,12 @@ export function InventoryDashboard() {
 
   const reset = useCallback(() => {
     if (!filters) return;
-    replaceFilters({
-      railBase: null,
-      condition: null,
-      productType: null,
-      region: null,
-      length: null,
-      added: filters.added,
-    });
+    replaceFilters({ ...EMPTY_FILTERS, added: filters.added });
   }, [filters, replaceFilters]);
 
   const clearAll = useCallback(() => {
     if (!filters) return;
-    replaceFilters({ ...filters, railBase: null, condition: null, productType: null, region: null, length: null });
+    replaceFilters({ ...filters, ...EMPTY_FILTERS });
   }, [filters, replaceFilters]);
 
   const exportRows = useCallback(() => {
@@ -84,9 +86,14 @@ export function InventoryDashboard() {
         sku: row.sku,
         name: sku?.name ?? "",
         warehouse: warehouse?.name ?? "",
-        rail_base: labelOf(feed, "railBase", sku?.railBase ?? ""),
-        condition: labelOf(feed, "condition", sku?.condition ?? ""),
-        product_type: labelOf(feed, "productType", sku?.productType ?? ""),
+        family: sku?.family ?? "",
+        section: sku?.section ?? "",
+        section_label: sku?.sectionLabel ?? "",
+        base: sku?.base ? baseLabel(sku.base) : "",
+        condition: sku?.condition ?? "",
+        grade: sku?.grade ?? "",
+        product_type: sku?.productType ?? "",
+        finish: sku?.finish ?? "",
         length: sku?.length ?? "",
         units_on_hand: row.unitsOnHand,
         unit: sku?.unit ?? "",
@@ -118,8 +125,9 @@ export function InventoryDashboard() {
 
   const onToggle = (dimension: DimensionKey, id: string) => {
     if (!feed || !filters) return;
+    if ((dimension === "section" || dimension === "base") && !railDimensionsEnabled(filters.family)) return;
     const allIds = (feed.dimensions[dimension] ?? []).map((entry) => entry.id);
-    const added = dimension === "region" || dimension === "length";
+    const added = ADDABLE.some((entry) => entry.id === dimension);
     const nextValue = added
       ? toggleAdded(filters[dimension], id, allIds)
       : togglePinned(filters[dimension], id, allIds, dimension === "condition");
@@ -133,12 +141,11 @@ export function InventoryDashboard() {
 
   const onRemove = (id: string) => {
     if (!filters) return;
-    replaceFilters({
-      ...filters,
-      added: filters.added.filter((entry) => entry !== id),
-      ...(id === "region" ? { region: null } : {}),
-      ...(id === "length" ? { length: null } : {}),
-    });
+    const next: FilterState = { ...filters, added: filters.added.filter((entry) => entry !== id) };
+    if (id === "grade" || id === "productType" || id === "finish" || id === "length" || id === "base" || id === "region") {
+      next[id] = null;
+    }
+    replaceFilters(next);
   };
 
   const onReorder = (from: string, to: string) => {
@@ -177,6 +184,7 @@ export function InventoryDashboard() {
         feed={feed}
         filters={filters}
         counts={counts}
+        railOn={railDimensionsEnabled(filters.family)}
         onToggle={onToggle}
         onAdd={onAdd}
         onRemove={onRemove}
@@ -307,14 +315,14 @@ function chipModels(feed: Feed, filters: FilterState) {
     const summary = labels.length === 0 ? "none" : labels.length <= 2 ? labels.join(", ") : `${labels.length} selected`;
     chips.push({ dimension, title, label: `${title}: ${summary}` });
   };
-  push("railBase", "Rail base", filters.railBase, feed.dimensions.railBase);
+  const railOn = railDimensionsEnabled(filters.family);
+  push("family", "Product family", filters.family, feed.dimensions.family);
   push("condition", "Condition", filters.condition, feed.dimensions.condition);
-  push("productType", "Product type", filters.productType, feed.dimensions.productType);
-  if (filters.added.includes("region")) push("region", "Region", filters.region, feed.dimensions.region);
-  if (filters.added.includes("length")) push("length", "Length", filters.length, feed.dimensions.length ?? []);
+  if (railOn) push("section", "Section", filters.section, feed.dimensions.section);
+  for (const entry of ADDABLE) {
+    if (!filters.added.includes(entry.id)) continue;
+    if (entry.id === "base" && !railOn) continue;
+    push(entry.id, entry.label, filters[entry.id], feed.dimensions[entry.id] ?? []);
+  }
   return chips;
-}
-
-function labelOf(feed: Feed, dimension: "railBase" | "condition" | "productType", id: string) {
-  return feed.dimensions[dimension].find((entry) => entry.id === id)?.label ?? id;
 }

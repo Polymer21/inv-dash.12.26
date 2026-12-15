@@ -1,4 +1,5 @@
 {
+  "ignoreLocations": ["Example Overflow Lot"],
   "warehouses": [
     {
       "id": "example-yard-a",

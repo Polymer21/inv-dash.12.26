@@ -2,17 +2,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { warehouseStats } from "../../../shared/metrics.mjs";
 import { Icon } from "../../components/Icons";
 import { formatAddress, formatUnits, formatUpdated } from "../../lib/format";
+import { baseInches, baseLabel } from "../../lib/railBaseWidth";
 import type { Feed, Warehouse } from "../../lib/schema";
 
 type Stats = ReturnType<typeof warehouseStats>;
-type SortKey = "sku" | "railBase" | "condition" | "units";
+type SortKey = "sku" | "family" | "condition" | "section" | "base" | "units";
 type SortDir = "asc" | "desc";
 
 const CAPTION: Record<SortKey, Record<SortDir, string>> = {
   units: { asc: "Sorted by units, low to high", desc: "Sorted by units, high to low" },
   sku: { asc: "Sorted by SKU, A to Z", desc: "Sorted by SKU, Z to A" },
-  railBase: { asc: "Sorted by rail base, A to Z", desc: "Sorted by rail base, Z to A" },
+  family: { asc: "Sorted by family, A to Z", desc: "Sorted by family, Z to A" },
   condition: { asc: "Sorted by condition, A to Z", desc: "Sorted by condition, Z to A" },
+  section: { asc: "Sorted by section, low to high", desc: "Sorted by section, high to low" },
+  base: { asc: "Sorted by base, narrow to wide", desc: "Sorted by base, wide to narrow" },
 };
 
 export function Drawer({
@@ -53,15 +56,24 @@ export function Drawer({
       const sku = feed.skus.find((entry) => entry.sku === skuCode);
       return {
         sku: skuCode,
-        railBase: labelOf(feed, "railBase", sku?.railBase ?? ""),
-        condition: labelOf(feed, "condition", sku?.condition ?? ""),
+        family: sku?.family ?? "—",
+        condition: sku?.condition ?? "—",
+        section: sku?.section == null ? "—" : String(sku.section),
+        sectionSort: sku?.section ?? Number.POSITIVE_INFINITY,
+        base: baseLabel(sku?.base),
+        baseSort: baseInches(sku?.base) ?? Number.POSITIVE_INFINITY,
         units,
       };
     });
     const sign = sort.dir === "asc" ? 1 : -1;
     built.sort((a, b) => {
       if (sort.key === "units") return (a.units - b.units) * sign || a.sku.localeCompare(b.sku);
-      return a[sort.key].localeCompare(b[sort.key]) * sign || b.units - a.units;
+      if (sort.key === "section") return (a.sectionSort - b.sectionSort) * sign || b.units - a.units;
+      if (sort.key === "base") return (a.baseSort - b.baseSort) * sign || b.units - a.units;
+      const left = a[sort.key];
+      const right = b[sort.key];
+      if (typeof left !== "string" || typeof right !== "string") return b.units - a.units;
+      return left.localeCompare(right) * sign || b.units - a.units;
     });
     return built;
   }, [feed, stats.rows, sort]);
@@ -78,7 +90,7 @@ export function Drawer({
       <div className="drawer-head">
         <div className="drawer-titles">
           <div className="drawer-name">{warehouse.name}</div>
-          <div className="drawer-addr">{formatAddress(warehouse.address)}</div>
+          <div className="drawer-addr">{warehouse.mapped === false ? "Not mapped" : formatAddress(warehouse.address)}</div>
           <div className="drawer-updated">{formatUpdated(warehouse.lastSyncedAt)}</div>
         </div>
         <button ref={closeRef} type="button" className="close-btn" aria-label="Close" onClick={onClose}>
@@ -91,7 +103,7 @@ export function Drawer({
           <div className="drawer-total-label">filtered units at this warehouse</div>
         </div>
         <div className="groups">
-          <Breakdown title="By rail base" rows={stats.byRailBase} />
+          <Breakdown title="By section" rows={stats.bySection} />
           <Breakdown title="By condition" rows={stats.byCondition} />
           <Breakdown title="By product type" rows={stats.byProductType} />
         </div>
@@ -104,16 +116,20 @@ export function Drawer({
         <div className="sku-table">
           <div className="sku-head" role="row">
             <SortButton label="SKU" active={sort.key === "sku"} dir={sort.dir} align="left" onClick={() => toggleSort("sku")} />
-            <SortButton label="Rail base" active={sort.key === "railBase"} dir={sort.dir} align="left" onClick={() => toggleSort("railBase")} />
+            <SortButton label="Family" active={sort.key === "family"} dir={sort.dir} align="left" onClick={() => toggleSort("family")} />
             <SortButton label="Condition" active={sort.key === "condition"} dir={sort.dir} align="left" onClick={() => toggleSort("condition")} />
+            <SortButton label="Section" active={sort.key === "section"} dir={sort.dir} align="left" onClick={() => toggleSort("section")} />
+            <SortButton label="Base" active={sort.key === "base"} dir={sort.dir} align="left" onClick={() => toggleSort("base")} />
             <SortButton label="Units" active={sort.key === "units"} dir={sort.dir} align="right" onClick={() => toggleSort("units")} />
           </div>
           <div className="sku-body">
             {rows.map((row) => (
               <div className="sku-row" key={row.sku} role="row">
                 <span>{row.sku}</span>
-                <span>{row.railBase}</span>
+                <span>{row.family}</span>
                 <span>{row.condition}</span>
+                <span>{row.section}</span>
+                <span>{row.base}</span>
                 <span className="right num">{formatUnits(row.units)}</span>
               </div>
             ))}
@@ -124,7 +140,7 @@ export function Drawer({
   );
 }
 
-function Breakdown({ title, rows }: { title: string; rows: Stats["byRailBase"] }) {
+function Breakdown({ title, rows }: { title: string; rows: Stats["bySection"] }) {
   if (rows.length === 0) return null;
   return (
     <section className="group">
@@ -173,6 +189,3 @@ function SortButton({
   );
 }
 
-function labelOf(feed: Feed, dimension: "railBase" | "condition" | "productType", id: string) {
-  return feed.dimensions[dimension].find((entry) => entry.id === id)?.label ?? id;
-}
