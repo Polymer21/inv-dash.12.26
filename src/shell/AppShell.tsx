@@ -1,17 +1,39 @@
 import { NavLink, useLocation } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { dashboards } from "../dashboards/registry";
 import { Chevrons, GearIcon, GridIcon, WorkspaceMark } from "../components/Icons";
 import { useShell } from "./ShellContext";
 
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 768px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 768px)");
+    const onChange = () => setNarrow(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return narrow;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { actions, collapsed, setCollapsed } = useShell();
   const { pathname } = useLocation();
+  const narrow = useNarrow();
+  const [menuOpen, setMenuOpen] = useState(false);
   const current = dashboards.find((entry) => entry.path === pathname);
   const pageTitle = pathname.startsWith("/settings") ? "Settings" : (current?.pageTitle ?? "Inventory Tracking");
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!narrow) setMenuOpen(false);
+  }, [narrow]);
+
   return (
-    <div className={`app${collapsed ? " collapsed" : ""}`} data-palette="dashboard-default">
+    <div className={`app${collapsed ? " collapsed" : ""}${menuOpen ? " nav-open" : ""}`} data-palette="dashboard-default">
+      {menuOpen ? <button type="button" className="nav-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} /> : null}
       <nav className={`sidenav${collapsed ? " collapsed" : ""}`} aria-label="Dashboards">
         <div className="nav-head">
           <WorkspaceMark />
@@ -22,9 +44,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="collapse-btn"
-            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
+            aria-label={narrow ? "Close navigation" : collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-expanded={narrow ? menuOpen : !collapsed}
+            onClick={() => (narrow ? setMenuOpen(false) : setCollapsed(!collapsed))}
           >
             <Chevrons direction={collapsed ? "right" : "left"} />
           </button>
@@ -63,6 +85,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
       <div className="column">
         <header className="topbar">
+          <button type="button" className="menu-btn" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+            <svg className="icon-16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
           <div className="crumb">
             <span className="crumb-parent">Dashboards</span>
             <span className="crumb-sep">/</span>

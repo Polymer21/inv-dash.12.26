@@ -31,6 +31,7 @@ const PINNED: Array<{ id: DimensionKey; label: string; search?: string; railOnly
 export function SlicerRail({ feed, filters, counts, railOn, onToggle, onAdd, onRemove, onReorder }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const popRef = useRef<HTMLDivElement>(null);
   const popId = useId();
   const added = filters.added;
@@ -53,7 +54,17 @@ export function SlicerRail({ feed, filters, counts, railOn, onToggle, onAdd, onR
   }, [open]);
 
   return (
-    <aside className="rail" aria-label="Slicers">
+    <aside className={`rail${filtersOpen ? " filters-open" : ""}`} aria-label="Slicers">
+      <button
+        type="button"
+        className="filters-toggle"
+        aria-expanded={filtersOpen}
+        onClick={() => setFiltersOpen((value) => !value)}
+      >
+        Filters
+        <span>{filtersOpen ? "Hide" : "Show"}</span>
+      </button>
+      <div className="rail-body">
       <div>
         <div className="rail-title">Slicers</div>
         <div className="rail-meta">
@@ -127,6 +138,7 @@ export function SlicerRail({ feed, filters, counts, railOn, onToggle, onAdd, onR
             )}
           </div>
         ) : null}
+      </div>
       </div>
     </aside>
   );
