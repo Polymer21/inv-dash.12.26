@@ -46,14 +46,13 @@ await page.goto(`${base}/inventory?family=Rail`, { waitUntil: "networkidle" });
 await page.locator(".filters-toggle").waitFor();
 await page.getByText("Total units").waitFor();
 await page.screenshot({ path: path.join(out, "rail-family-mobile.png") });
-const scrolled = await page.evaluate(() => {
+await page.evaluate(() => {
   const scroller = document.querySelector(".page");
-  const map = document.querySelector(".map-card");
-  if (!scroller || !map) return 0;
-  scroller.scrollTop = Math.max(0, map.offsetTop - 220);
-  return scroller.scrollTop;
+  const kpis = document.querySelector(".kpis");
+  if (scroller && kpis) scroller.scrollTop = Math.max(0, kpis.offsetTop - 8);
 });
-if (scrolled < 1) throw new Error("mobile page did not scroll far enough to frame the map");
+await page.locator(".map-card").scrollIntoViewIfNeeded();
+await page.getByText("Total units").waitFor();
 await page.waitForTimeout(200);
 await page.screenshot({ path: path.join(out, "rail-family-mobile-2.png") });
 
