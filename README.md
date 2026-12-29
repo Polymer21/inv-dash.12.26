@@ -28,6 +28,8 @@ Open [http://localhost:3001](http://localhost:3001).
 
 If the authorization server does not support dynamic client registration, create a client in the Zoho API Console with redirect `http://127.0.0.1:33418/callback`, then set `ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` in `.env` and run `npm run zoho:login` again.
 
+To stop the Zoho sync, set `ZOHO_SYNC_DISABLED=1` in `.env` (or export `1`, `true`, or `yes`) and restart `npm run dev:all`. `npm run sync` and `npm run sync:watch` then exit without calling Zoho, and the dashboard keeps serving the saved feed. Remove the variable, or set it to anything else, and restart `npm run dev:all` to turn the sync back on.
+
 `npm run dev:all` starts Vite on port 3001 and a sync watcher. The watcher runs a full batch pull when the local cache is older than 30 minutes, then again every 30 minutes. A fresh cache skips the sync on start. Calls are limited to 50 per minute (`ZOHO_RATE_LIMIT_PER_MIN`) and to a daily budget of 1,800 (`ZOHO_DAILY_BUDGET`). If Zoho answers with code 44 or HTTP 429, sync stops, keeps the last good feed, and the watcher waits at least 15 minutes, then longer if it happens again. Code 45 waits until the next UTC day. The sync refreshes the saved token when it expires. If refresh fails, it prints `Run npm run zoho:login`, marks the feed as an error, and leaves the last good inventory on screen. The dashboard pill then reads “Can’t reach data source”. If `.env` has no real endpoint, sync prints `ZOHO_INVENTORY_MCP_URL not set, copy .env.example to .env`. If the endpoint is set but you have not signed in, it prints `not signed in, run npm run zoho:login`. The dashboard still opens with the committed example feed.
 
 ## Configuration
@@ -42,6 +44,7 @@ Optional:
 
 - `INVENTORY_FEED_PATH` — where the sync job writes the feed. Default: `public/data/inventory.json` (gitignored).
 - `WAREHOUSES_CONFIG` — warehouse list. Default: `config/warehouses.local.json`.
+- `ZOHO_SYNC_DISABLED` — set to `1`, `true`, or `yes` to skip the Zoho sync and keep serving the saved feed.
 
 Real warehouse names, addresses, and coordinates belong in `config/warehouses.local.json` (gitignored). Copy `config/warehouses.example.json` and replace the sample yards. `matchNames` are compared case-insensitively, and a trailing ` (Warehouse)` on the Zoho location name is ignored.
 
@@ -65,7 +68,7 @@ The dashboard loads `/data/inventory.json`. While that file is missing it falls 
 | `npm run preview` | Preview the production build on port 3001 |
 | `npm run sync` | Pull inventory once and write the feed |
 | `npm run sync:watch` | Pull when the cache is stale, then every 30 minutes |
-| `npm run dev:all` | Vite plus the sync watcher |
+| `npm run dev:all` | Vite plus the sync watcher. Vite stays up if the watcher exits |
 | `npm test` | Parser, scale, and feed unit tests |
 | `npm run secrets:check` | Pre-commit scan of staged files |
 

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SYNC_DISABLED_MESSAGE, isSyncDisabled, loadEnvFile } from "../shared/load-env.mjs";
 import {
   DAILY_LIMIT_EXIT,
   DAILY_LIMIT_MESSAGE,
@@ -45,6 +46,11 @@ function schedule(ms, exitCode) {
 }
 
 function wake(exitCode) {
+  loadEnvFile();
+  if (isSyncDisabled()) {
+    console.log(SYNC_DISABLED_MESSAGE);
+    process.exit(0);
+  }
   const decision = watchDecision({ cache: readItemCache(), exitCode, backoffMs });
   backoffMs = decision.backoffMs;
   if (decision.action === "backoff") {
