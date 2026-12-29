@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { buildFeed } from "../shared/build-feed.mjs";
+import { SYNC_DISABLED_MESSAGE, isSyncDisabled, loadEnvFile } from "../shared/load-env.mjs";
 import {
   BudgetExceededError,
   DAILY_LIMIT_EXIT,
@@ -69,6 +70,11 @@ export function readIgnoreNames(file = path.resolve("config/ignore-items.local.j
 }
 
 export async function syncInventory({ mcpUrl: url, orgId: organizationId }) {
+  if (isSyncDisabled()) {
+    const error = new Error(SYNC_DISABLED_MESSAGE);
+    error.code = "SYNC_DISABLED";
+    throw error;
+  }
   const config = loadWarehouseConfig();
   const client = new Client({ name: "inventory-sync", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(url), {
@@ -222,23 +228,6 @@ function writeAtomic(file, feed) {
   fs.renameSync(temporary, file);
 }
 
-function loadEnvFile() {
-  const file = path.resolve(".env");
-  if (!fs.existsSync(file)) return;
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq <= 0) continue;
-    const key = trimmed.slice(0, eq).trim();
-    let value = trimmed.slice(eq + 1).trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    if (process.env[key] === undefined) process.env[key] = value;
-  }
-}
-
 function isLoginRequired(error) {
   if (!error) return false;
   if (error instanceof LoginRequiredError || error.name === "LoginRequiredError") return true;
@@ -264,6 +253,10 @@ function safeError(error) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   loadEnvFile();
+  if (isSyncDisabled()) {
+    console.log(SYNC_DISABLED_MESSAGE);
+    process.exit(0);
+  }
   const hint = syncStartupMessage({
     mcpUrl: process.env.ZOHO_INVENTORY_MCP_URL,
     orgId: process.env.ZOHO_ORG_ID,
